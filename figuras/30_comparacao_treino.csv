@@ -1,0 +1,7 @@
+"Grupo","Modelo","RMSE","MAE","MAPE"
+"Regressao","Regressao com tendencia",21.3198347773343,17.3214734138042,25.5066309613547
+"Regressao","Regressao com tendencia + sazonalidade",20.122025471079,16.7983534941249,24.5171368911203
+"Regressao","Regressao com tendencia quadratica + sazonalidade",16.0473291705927,13.745091907339,19.8585594758512
+"Suavizacao","Suavizacao simples",12.1733679524393,9.1211000066052,12.5050287462635
+"Suavizacao","Holt",12.1089518621681,9.05895168045355,12.5678018307255
+"Suavizacao","Holt-Winters",9.90028931672789,7.31930402351782,10.418700408492

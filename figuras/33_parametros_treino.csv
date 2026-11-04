@@ -1,0 +1,52 @@
+"Modelo","Parametro","Valor"
+"Regressao com tendencia","(Intercept)",51.6857552973342
+"Regressao com tendencia","trend",0.597011935432988
+"Regressao com tendencia + sazonalidade","(Intercept)",46.1310904761904
+"Regressao com tendencia + sazonalidade","trend",0.596109523809524
+"Regressao com tendencia + sazonalidade","season2",-1.20753809523806
+"Regressao com tendencia + sazonalidade","season3",5.15349523809527
+"Regressao com tendencia + sazonalidade","season4",-3.01689999999996
+"Regressao com tendencia + sazonalidade","season5",8.76270476190479
+"Regressao com tendencia + sazonalidade","season6",-0.0693666666666365
+"Regressao com tendencia + sazonalidade","season7",8.17452380952385
+"Regressao com tendencia + sazonalidade","season8",19.4317476190477
+"Regressao com tendencia + sazonalidade","season9",12.4806380952381
+"Regressao com tendencia + sazonalidade","season10",14.6961952380953
+"Regressao com tendencia + sazonalidade","season11",8.88508571428574
+"Regressao com tendencia + sazonalidade","season12",-3.16935714285711
+"Regressao com tendencia quadratica + sazonalidade","(Intercept)",72.39132815967
+"Regressao com tendencia quadratica + sazonalidade","trend",-1.58061581020898
+"Regressao com tendencia quadratica + sazonalidade","I(trend^2)",0.0279067350515192
+"Regressao com tendencia quadratica + sazonalidade","season2",-1.12381789008351
+"Regressao com tendencia quadratica + sazonalidade","season3",5.26512217830133
+"Regressao com tendencia quadratica + sazonalidade","season4",-2.93317979484541
+"Regressao com tendencia quadratica + sazonalidade","season5",8.76270476190479
+"Regressao com tendencia quadratica + sazonalidade","season6",4.14455032611275
+"Regressao com tendencia quadratica + sazonalidade","season7",12.5279744775608
+"Regressao com tendencia quadratica + sazonalidade","season8",23.8689184922392
+"Regressao com tendencia quadratica + sazonalidade","season9",16.9457157034812
+"Regressao com tendencia quadratica + sazonalidade","season10",19.1333661112868
+"Regressao com tendencia quadratica + sazonalidade","season11",13.2385363823227
+"Regressao com tendencia quadratica + sazonalidade","season12",1.04455984992229
+"Suavizacao simples","alpha",0.685030430476113
+"Suavizacao simples","l",48.2048933570099
+"Holt","alpha",0.673816923734548
+"Holt","beta",0.000100039274764889
+"Holt","l",47.3935364519657
+"Holt","b",0.86913993170501
+"Holt-Winters","alpha",0.674308252965034
+"Holt-Winters","beta",0.000100016504440712
+"Holt-Winters","gamma",0.000100176766568059
+"Holt-Winters","l",56.3385004884217
+"Holt-Winters","b",0.887259511827819
+"Holt-Winters","s0",-10.0984384931007
+"Holt-Winters","s1",2.76161943525576
+"Holt-Winters","s2",8.91446306166865
+"Holt-Winters","s3",6.7038337876941
+"Holt-Winters","s4",14.6162003543171
+"Holt-Winters","s5",2.36154399951231
+"Holt-Winters","s6",-5.33857424944969
+"Holt-Winters","s7",1.07054874019164
+"Holt-Winters","s8",-10.4473196527464
+"Holt-Winters","s9",-2.50112956210446
+"Holt-Winters","s10",-3.16558773693902

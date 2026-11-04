@@ -1,0 +1,3 @@
+"Grupo","Modelo","RMSE","MAE","MAPE"
+"Regressao","Regressao com tendencia + sazonalidade",11.0326959646815,8.95545263157895,8.18354816156908
+"Suavizacao","Suavizacao simples",11.8653732888147,9.71484797010754,9.42447586010901

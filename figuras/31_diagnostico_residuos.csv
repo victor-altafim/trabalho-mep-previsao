@@ -1,0 +1,7 @@
+"Grupo","Modelo","p_LjungBox","p_ShapiroWilk"
+"Regressao","Regressao com tendencia",0,0.628012339396418
+"Regressao","Regressao com tendencia + sazonalidade",0,0.558852952710029
+"Regressao","Regressao com tendencia quadratica + sazonalidade",0,0.186554263054422
+"Suavizacao","Suavizacao simples",0.125045734657886,0.491597425396999
+"Suavizacao","Holt",0.128541710622101,0.46649088081777
+"Suavizacao","Holt-Winters",0.297530528115322,0.0341352685624125
