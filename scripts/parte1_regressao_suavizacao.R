@@ -1,4 +1,6 @@
-#### Trabalho prático MEP: Parte 1 (Victor) ####
+#### Trabalho prático MEP ####
+
+#### Parte 1 - Análise exploratória, regressão e suavização exponencial ####
 ### Série: Taxa de Consulta Geral, atendimento de diabetes mellitus no SUS,
 ### Medicina, Brasil, mensal, jan/2017 a dez/2024 (aba MedicinaBR).
 ### Objetivo: análise exploratória e modelagem com regressão e suavização
@@ -36,7 +38,7 @@ serie_dados <- read_excel("dados/dados_3082.xlsx", sheet = "MedicinaBR") %>%
   arrange(data)
 
 ## Conferência: devem ser 96 meses, de 2017-01 a 2024-12, sem valores faltando.
-nrow(serie_dados)
+nrow(serie_dados) 
 range(serie_dados$data)
 sum(is.na(serie_dados$taxa_geral))
 
@@ -52,7 +54,6 @@ g <- autoplot(ts_serie) +
   ) +
   theme_minimal()
 g
-ggsave("figuras/01_serie.png", g, width = 8, height = 5)
 
 ### 2.2 Estatísticas descritivas ####
 ## Série inteira: summary + desvio-padrão
@@ -72,7 +73,6 @@ desc_geral <- data.frame(
   row.names = NULL
 )
 desc_geral
-write.csv(desc_geral, "figuras/02_descritivas_geral.csv", row.names = FALSE)
 
 ## Por ano: mostra mudanças de patamar ao longo do tempo
 desc_ano <- serie_dados %>%
@@ -88,24 +88,17 @@ desc_ano <- serie_dados %>%
     Desvio_padrao = sd(taxa_geral)
   )
 print(desc_ano)
-write.csv(desc_ano, "figuras/03_descritivas_por_ano.csv", row.names = FALSE)
 
 ### 2.3 Autocorrelação (ACF) e autocorrelação parcial (PACF) ####
 
 acf(ts_serie)
 Acf(ts_serie, main = "ACF da taxa de consulta geral")
-dev.copy(png, "figuras/04_acf.png", width = 8, height = 5, units = "in", res = 150)
-dev.off()
-
 Pacf(ts_serie, main = "PACF da taxa de consulta geral")
-dev.copy(png, "figuras/05_pacf.png", width = 8, height = 5, units = "in", res = 150)
-dev.off()
+
 
 ### 2.4 Decomposição ####
 decomposicao <- decompose(ts_serie)
 plot(decomposicao)
-dev.copy(png, "figuras/06_decomposicao.png", width = 8, height = 7, units = "in", res = 150)
-dev.off()
 
 ### 2.5 Testes de estacionariedade ####
 ## ADF   -> H0: a série possui raiz unitária (não estacionária)
@@ -123,7 +116,6 @@ testes_estacionariedade <- data.frame(
   p_valor = c(teste_adf$p.value, teste_kpss$p.value)
 )
 testes_estacionariedade
-write.csv(testes_estacionariedade, "figuras/07_testes_estacionariedade.csv", row.names = FALSE)
 
 
 #### 3. Modelos de regressão com tendência e sazonalidade ####
@@ -146,18 +138,15 @@ g <- autoplot(ts_serie, series = "Observado") +
   ) +
   theme_minimal()
 g
-ggsave("figuras/08_reg_tendencia_ajuste.png", g, width = 8, height = 5)
 
 summary(modelo_tendencia)
 
 lb_tendencia <- checkresiduals(modelo_tendencia, test = 'LB')
-dev.copy(png, "figuras/09_reg_tendencia_residuos.png", width = 8, height = 5, units = "in", res = 150)
-dev.off()
+
 
 qqnorm(residuals(modelo_tendencia), main = "Q-Q dos resíduos: regressão com tendência")
 qqline(residuals(modelo_tendencia))
-dev.copy(png, "figuras/10_reg_tendencia_qq.png", width = 6, height = 5, units = "in", res = 150)
-dev.off()
+
 sw_tendencia <- shapiro.test(residuals(modelo_tendencia))
 sw_tendencia
 
@@ -176,13 +165,11 @@ modelo_sazonal_soma_zero <- tslm(
 summary(modelo_sazonal_soma_zero)
 
 lb_sazonal <- checkresiduals(modelo_sazonal_soma_zero, test = 'LB')
-dev.copy(png, "figuras/11_reg_sazonal_residuos.png", width = 8, height = 5, units = "in", res = 150)
-dev.off()
+
 
 qqnorm(residuals(modelo_sazonal_soma_zero), main = "Q-Q dos resíduos: tendência + sazonalidade")
 qqline(residuals(modelo_sazonal_soma_zero))
-dev.copy(png, "figuras/12_reg_sazonal_qq.png", width = 6, height = 5, units = "in", res = 150)
-dev.off()
+
 sw_sazonal <- shapiro.test(residuals(modelo_sazonal_soma_zero))
 sw_sazonal
 
@@ -205,7 +192,6 @@ g <- autoplot(ts_serie, series = "Observado") +
   ) +
   theme_minimal()
 g
-ggsave("figuras/13_reg_sazonal_ajuste.png", g, width = 8, height = 5)
 
 ## Comparando os dois ajustes no mesmo gráfico
 g <- autoplot(ts_serie, series = "Observado") +
@@ -224,7 +210,6 @@ g <- autoplot(ts_serie, series = "Observado") +
   ) +
   theme_minimal()
 g
-ggsave("figuras/14_reg_comparacao_ajustes.png", g, width = 8, height = 5)
 
 ### 3.3 Modelo com tendência ao quadrado e sazonalidade ####
 sazonalidade <- factor(cycle(ts_serie))
@@ -234,13 +219,11 @@ modelo_reg_quadratico <- tslm(ts_serie ~ trend + I(trend^2) + sazonalidade)
 summary(modelo_reg_quadratico)
 
 lb_quadratico <- checkresiduals(modelo_reg_quadratico, test = 'LB')
-dev.copy(png, "figuras/15_reg_quadratico_residuos.png", width = 8, height = 5, units = "in", res = 150)
-dev.off()
+
 
 qqnorm(residuals(modelo_reg_quadratico), main = "Q-Q dos resíduos: tendência quadrática + sazonalidade")
 qqline(residuals(modelo_reg_quadratico))
-dev.copy(png, "figuras/16_reg_quadratico_qq.png", width = 6, height = 5, units = "in", res = 150)
-dev.off()
+
 sw_quadratico <- shapiro.test(residuals(modelo_reg_quadratico))
 sw_quadratico
 
@@ -257,14 +240,14 @@ g <- autoplot(ts_serie, series = "Observado") +
   ) +
   theme_minimal()
 g
-ggsave("figuras/17_reg_quadratico_ajuste.png", g, width = 8, height = 5)
 
 
 ### 3.4 Análise de previsões com regressão ####
 
-## Separação treino/teste 80/20: 20% de 96 meses = 19,2 -> 19 meses de teste
+## Separação treino/teste 80/20: 20% de 96 meses = 19,2 -> 19 meses de teste. 
+## Como o máximo estabelecido é 18, usaremos 18
 ## (jun/2023 a dez/2024) e 77 de treino (jan/2017 a mai/2023).
-n_teste <- 19
+n_teste <- 18
 n <- length(ts_serie)
 
 serie_treino <- window(
@@ -291,7 +274,6 @@ g <- autoplot(serie_treino, series = "Treino") +
   ) +
   theme_minimal()
 g
-ggsave("figuras/18_treino_teste.png", g, width = 8, height = 5)
 
 ## Ajuste apenas com tendência
 modelo_tendencia_treino <- tslm(serie_treino ~ trend)
@@ -329,7 +311,6 @@ g <- autoplot(serie_treino, series = "Treino") +
   ) +
   theme_minimal()
 g
-ggsave("figuras/19_reg_previsoes_teste.png", g, width = 8, height = 5)
 
 ## Medidas na base de treino (ajuste) e de teste (previsão)
 accuracy(prev_tendencia, serie_teste)
@@ -348,13 +329,10 @@ modelo_ANN$par
 
 # Diagnóstico dos resíduos 
 lb_ANN <- checkresiduals(modelo_ANN)
-dev.copy(png, "figuras/20_ses_residuos.png", width = 8, height = 5, units = "in", res = 150)
-dev.off()
+
 
 qqnorm(residuals(modelo_ANN), main = "Q-Q dos resíduos: suavização simples")
 qqline(residuals(modelo_ANN))
-dev.copy(png, "figuras/21_ses_qq.png", width = 6, height = 5, units = "in", res = 150)
-dev.off()
 sw_ANN <- shapiro.test(residuals(modelo_ANN))
 sw_ANN
 
@@ -390,16 +368,13 @@ g <- autoplot(ts_serie, series = "Observado") +
   ) +
   theme_minimal()
 g
-ggsave("figuras/22_holt_ajuste.png", g, width = 8, height = 5)
 
 lb_AAN <- checkresiduals(modelo_AAN)
-dev.copy(png, "figuras/23_holt_residuos.png", width = 8, height = 5, units = "in", res = 150)
-dev.off()
+
 
 qqnorm(residuals(modelo_AAN), main = "Q-Q dos resíduos: Holt")
 qqline(residuals(modelo_AAN))
-dev.copy(png, "figuras/24_holt_qq.png", width = 6, height = 5, units = "in", res = 150)
-dev.off()
+
 sw_AAN <- shapiro.test(residuals(modelo_AAN))
 sw_AAN
 
@@ -447,17 +422,12 @@ g <- autoplot(ts_serie, series = "Observado") +
   ) +
   theme_minimal()
 g
-ggsave("figuras/25_holtwinters_ajuste.png", g, width = 8, height = 5)
 
 # Diagnóstico dos resíduos
 lb_AAA <- checkresiduals(modelo_AAA)
-dev.copy(png, "figuras/26_holtwinters_residuos.png", width = 8, height = 5, units = "in", res = 150)
-dev.off()
 
 qqnorm(residuals(modelo_AAA), main = "Q-Q dos resíduos: Holt-Winters")
 qqline(residuals(modelo_AAA))
-dev.copy(png, "figuras/27_holtwinters_qq.png", width = 6, height = 5, units = "in", res = 150)
-dev.off()
 sw_AAA <- shapiro.test(residuals(modelo_AAA))
 sw_AAA
 
@@ -510,7 +480,6 @@ g <- autoplot(serie_treino, series = "Treino") +
   ) +
   theme_minimal()
 g
-ggsave("figuras/28_suav_previsoes_teste.png", g, width = 8, height = 5)
 
 ## Medidas na base de treino (ajuste) e de teste (previsão)
 accuracy(prev_ANN, serie_teste)
@@ -570,7 +539,6 @@ comparacao <- data.frame(
 )
 
 comparacao
-write.csv(comparacao, "figuras/29_comparacao_teste.csv", row.names = FALSE)
 
 ## Métricas no treino (qualidade do ajuste dentro da amostra)
 acc_treino <- rbind(
@@ -588,7 +556,6 @@ comparacao_treino <- data.frame(
   row.names = NULL
 )
 comparacao_treino
-write.csv(comparacao_treino, "figuras/30_comparacao_treino.csv", row.names = FALSE)
 
 ### 5.2 Resumo do diagnóstico dos resíduos (modelos ajustados na série inteira) ####
 ## p-valor < 0,05 no Ljung-Box: resíduos com autocorrelação (não são ruído branco)
@@ -606,7 +573,6 @@ diagnostico <- data.frame(
   )
 )
 diagnostico
-write.csv(diagnostico, "figuras/31_diagnostico_residuos.csv", row.names = FALSE)
 
 ### 5.3 Melhor modelo de cada grupo ####
 ## Critério: menor RMSE na base de teste
@@ -615,7 +581,6 @@ melhores <- comparacao %>%
   slice_min(RMSE, n = 1) %>%
   ungroup()
 melhores
-write.csv(melhores, "figuras/32_melhor_por_grupo.csv", row.names = FALSE)
 
 ### 5.4 Parâmetros dos modelos ajustados na base de treino ####
 ## Coeficientes das regressões e parâmetros da suavização, na forma do R
@@ -652,4 +617,216 @@ parametros_treino <- rbind(
   )
 )
 parametros_treino
-write.csv(parametros_treino, "figuras/33_parametros_treino.csv", row.names = FALSE)
+
+
+#### Parte 2 - Modelos ARIMA e SARIMA ####
+
+### 6. Identificação: estacionariedade, diferenciação, ACF e PACF ####
+
+## Testes na série de treino (e primeira diferença)
+tseries::adf.test(serie_treino)
+tseries::kpss.test(serie_treino)
+
+ts_treino_diff1 <- diff(serie_treino, differences = 1)
+
+autoplot(ts_treino_diff1) +
+  labs(
+    x = "Tempo",
+    y = "Primeira diferença"
+  ) +
+  theme_minimal()
+
+tseries::adf.test(ts_treino_diff1)
+tseries::kpss.test(ts_treino_diff1)
+
+Acf(ts_treino_diff1, main = "ACF - Primeira diferença (treino)")
+Pacf(ts_treino_diff1, main = "PACF - Primeira diferença (treino)")
+
+## Modelos automáticos de referência (auto.arima na base de treino)
+modelo_auto_treino <- auto.arima(
+  serie_treino,
+  max.p = 3,
+  max.q = 3,
+  seasonal = FALSE,
+  allowdrift = FALSE
+)
+summary(modelo_auto_treino)
+
+modelo_autosaz_treino <- auto.arima(
+  serie_treino,
+  max.p = 3,
+  max.q = 3,
+  seasonal = TRUE,
+  allowdrift = FALSE
+)
+summary(modelo_autosaz_treino)
+
+### 7. Modelos ARIMA / SARIMA candidatos, diagnóstico e previsões ###
+
+## 7.1 Modelos manuais na base de treino
+modelo_arima110_treino <- Arima(serie_treino, order = c(1, 1, 0))
+modelo_sarima011_011_treino <- Arima(
+  serie_treino,
+  order = c(0, 1, 1),
+  seasonal = list(order = c(0, 1, 1), period = 12)
+)
+
+summary(modelo_arima110_treino)
+summary(modelo_sarima011_011_treino)
+
+## 7.2 Diagnóstico dos resíduos (modelos ajustados na série inteira)
+modelo_auto_full <- Arima(
+  ts_serie,
+  order = arimaorder(modelo_auto_treino)[c(1, 2, 3)],
+  include.drift = FALSE
+)
+modelo_autosaz_full <- Arima(
+  ts_serie,
+  order = arimaorder(modelo_autosaz_treino)[c(1, 2, 3)],
+  seasonal = list(
+    order = arimaorder(modelo_autosaz_treino)[c(4, 5, 6)],
+    period = 12
+  ),
+  include.drift = FALSE
+)
+modelo_arima110_full <- Arima(ts_serie, order = c(1, 1, 0))
+modelo_sarima011_011_full <- Arima(
+  ts_serie,
+  order = c(0, 1, 1),
+  seasonal = list(order = c(0, 1, 1), period = 12)
+)
+
+lb_auto <- checkresiduals(modelo_auto_full)
+sw_auto <- shapiro.test(residuals(modelo_auto_full))
+pacf(modelo_auto_full$residuals, main = "PACF resíduos - Auto ARIMA")
+
+lb_autosaz <- checkresiduals(modelo_autosaz_full)
+sw_autosaz <- shapiro.test(residuals(modelo_autosaz_full))
+pacf(modelo_autosaz_full$residuals, main = "PACF resíduos - Auto SARIMA")
+
+lb_arima110 <- checkresiduals(modelo_arima110_full)
+sw_arima110 <- shapiro.test(residuals(modelo_arima110_full))
+pacf(modelo_arima110_full$residuals, main = "PACF resíduos - ARIMA(1,1,0)")
+
+lb_sarima011 <- checkresiduals(modelo_sarima011_011_full)
+sw_sarima011 <- shapiro.test(residuals(modelo_sarima011_011_full))
+pacf(modelo_sarima011_011_full$residuals, main = "PACF resíduos - SARIMA(0,1,1)(0,1,1)[12]")
+
+## 7.3 Previsões na base de teste
+prev_auto <- forecast(modelo_auto_treino, h = n_teste)
+prev_autosaz <- forecast(modelo_autosaz_treino, h = n_teste)
+prev_arima110 <- forecast(modelo_arima110_treino, h = n_teste)
+prev_sarima011 <- forecast(modelo_sarima011_011_treino, h = n_teste)
+
+autoplot(serie_treino, series = "Treino") +
+  autolayer(serie_teste, series = "Teste") +
+  autolayer(prev_auto$mean, series = "Auto ARIMA") +
+  autolayer(prev_autosaz$mean, series = "Auto SARIMA") +
+  autolayer(prev_arima110$mean, series = "ARIMA(1,1,0)") +
+  autolayer(prev_sarima011$mean, series = "SARIMA(0,1,1)(0,1,1)[12]") +
+  labs(
+    x = "Tempo",
+    y = "Taxa de consulta geral",
+    colour = ""
+  ) +
+  theme_minimal()
+
+accuracy(prev_auto, serie_teste)
+accuracy(prev_autosaz, serie_teste)
+accuracy(prev_arima110, serie_teste)
+accuracy(prev_sarima011, serie_teste)
+
+
+### 8. Comparação consolidada de todos os grupos ###
+
+## 8.1 Métricas no teste (previsão)
+acc_auto <- accuracy(prev_auto, serie_teste)[2, ]
+acc_autosaz <- accuracy(prev_autosaz, serie_teste)[2, ]
+acc_arima110 <- accuracy(prev_arima110, serie_teste)[2, ]
+acc_sarima011 <- accuracy(prev_sarima011, serie_teste)[2, ]
+
+comparacao <- rbind(
+  comparacao,
+  data.frame(
+    Grupo = rep("ARIMA", 4),
+    Modelo = c(
+      paste0("Auto ARIMA ", as.character(modelo_auto_treino)),
+      paste0("Auto SARIMA ", as.character(modelo_autosaz_treino)),
+      "ARIMA(1,1,0)",
+      "SARIMA(0,1,1)(0,1,1)[12]"
+    ),
+    RMSE = c(acc_auto["RMSE"], acc_autosaz["RMSE"], acc_arima110["RMSE"], acc_sarima011["RMSE"]),
+    MAE  = c(acc_auto["MAE"],  acc_autosaz["MAE"],  acc_arima110["MAE"],  acc_sarima011["MAE"]),
+    MAPE = c(acc_auto["MAPE"], acc_autosaz["MAPE"], acc_arima110["MAPE"], acc_sarima011["MAPE"]),
+    row.names = NULL
+  )
+)
+comparacao
+
+## 8.2 Métricas no treino (ajuste)
+acc_treino <- rbind(
+  acc_treino,
+  accuracy(prev_auto, serie_teste)[1, c("RMSE", "MAE", "MAPE")],
+  accuracy(prev_autosaz, serie_teste)[1, c("RMSE", "MAE", "MAPE")],
+  accuracy(prev_arima110, serie_teste)[1, c("RMSE", "MAE", "MAPE")],
+  accuracy(prev_sarima011, serie_teste)[1, c("RMSE", "MAE", "MAPE")]
+)
+comparacao_treino <- data.frame(
+  Grupo = comparacao$Grupo,
+  Modelo = comparacao$Modelo,
+  acc_treino,
+  row.names = NULL
+)
+comparacao_treino
+
+## 8.3 Diagnóstico dos resíduos
+diagnostico <- rbind(
+  diagnostico,
+  data.frame(
+    Grupo = rep("ARIMA", 4),
+    Modelo = tail(comparacao$Modelo, 4),
+    p_LjungBox = c(
+      lb_auto$p.value, lb_autosaz$p.value,
+      lb_arima110$p.value, lb_sarima011$p.value
+    ),
+    p_ShapiroWilk = c(
+      sw_auto$p.value, sw_autosaz$p.value,
+      sw_arima110$p.value, sw_sarima011$p.value
+    ),
+    row.names = NULL
+  )
+)
+diagnostico
+
+## 8.4 Melhor modelo de cada grupo (menor RMSE no teste)
+melhores <- comparacao %>%
+  group_by(Grupo) %>%
+  slice_min(RMSE, n = 1) %>%
+  ungroup()
+melhores
+
+## 8.5 Parâmetros dos modelos ARIMA/SARIMA na base de treino
+parametros_treino <- rbind(
+  parametros_treino,
+  data.frame(
+    Modelo = paste0("Auto ARIMA ", as.character(modelo_auto_treino)),
+    Parametro = names(coef(modelo_auto_treino)),
+    Valor = unname(coef(modelo_auto_treino))
+  ),
+  data.frame(
+    Modelo = paste0("Auto SARIMA ", as.character(modelo_autosaz_treino)),
+    Parametro = names(coef(modelo_autosaz_treino)),
+    Valor = unname(coef(modelo_autosaz_treino))
+  ),
+  data.frame(
+    Modelo = "ARIMA(1,1,0)",
+    Parametro = names(coef(modelo_arima110_treino)),
+    Valor = unname(coef(modelo_arima110_treino))
+  ),
+  data.frame(
+    Modelo = "SARIMA(0,1,1)(0,1,1)[12]",
+    Parametro = names(coef(modelo_sarima011_011_treino)),
+    Valor = unname(coef(modelo_sarima011_011_treino))
+  )
+)
+parametros_treino
