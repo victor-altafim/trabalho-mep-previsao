@@ -37,6 +37,8 @@ serie_dados <- read_excel("dados/dados_3082.xlsx", sheet = "MedicinaBR") %>%
   ) %>%
   arrange(data)
 
+head(serie_dados)
+
 ## Conferência: devem ser 96 meses, de 2017-01 a 2024-12, sem valores faltando.
 nrow(serie_dados) 
 range(serie_dados$data)

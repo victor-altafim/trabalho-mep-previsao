@@ -1,0 +1,373 @@
+---
+title: "Análise e Previsão de Séries Temporais da Taxa Geral de Consultas de Pessoas com Diabetes Mellitus no SUS"
+author: "Cecília Figueiredo, Isadora Drummond, Júlia Toledo e Victor Altafim"
+format: pdf
+editor: visual
+---
+
+# 1. Introdução
+
+O diabetes mellitus é uma doença crônica caracterizada por alterações na produção ou na ação da insulina, hormônio responsável pelo controle dos níveis de glicose no sangue. Entre suas principais classificações, destacam-se o Diabetes Mellitus tipo 1 (DM1), de origem autoimune, e o Diabetes Mellitus tipo 2 (DM2), associado principalmente à resistência à insulina e à deficiência relativa na produção desse hormônio.
+
+O DM2 representa a maior parte dos casos de diabetes e apresenta associação com fatores como envelhecimento populacional, obesidade, sedentarismo e histórico familiar. Diante dessas características, o crescimento da prevalência da doença representa um desafio para os sistemas de saúde, especialmente para o Sistema Único de Saúde (SUS), que precisa garantir o acompanhamento contínuo e a assistência médica aos indivíduos diagnosticados.
+
+Nesse contexto, o presente trabalho analisa uma série temporal mensal de atendimentos médicos relacionados ao diabetes mellitus realizados por médicos de todo o Brasil no âmbito do SUS. Os dados contemplam os atendimentos referentes aos diferentes tipos de diabetes, sem distinção entre DM1 e DM2 na construção do indicador. Dessa forma, a análise considera conjuntamente os atendimentos relacionados às duas classificações da doença.
+
+A variável de interesse é a **taxa geral de consultas**, construída a partir da soma de duas modalidades de atendimento: consultas agendadas, programadas e de cuidado continuado, e consultas por demanda espontânea. Assim, o indicador permite acompanhar o comportamento agregado dos atendimentos médicos relacionados ao diabetes ao longo do tempo.
+
+A análise de séries temporais possibilita investigar padrões de tendência, sazonalidade e possíveis alterações no comportamento dos atendimentos, além de fornecer subsídios para a construção de previsões. Essas previsões podem contribuir para a discussão sobre a demanda futura por assistência médica no SUS, considerando o possível aumento da necessidade de acompanhamento de pacientes com diabetes, particularmente diante da expansão dos fatores associados ao DM2.
+
+Diante disso, o objetivo deste trabalho é aplicar e comparar diferentes métodos estatísticos de previsão à série histórica mensal da taxa geral de consultas relacionadas ao diabetes mellitus no SUS, buscando identificar modelos capazes de representar adequadamente o comportamento passado da série e produzir previsões para períodos futuros.
+
+# 2. Descrição dos dados
+
+### 2.1. Importação e preparação dos dados
+
+Inicialmente, os dados foram importados e organizados para a construção da série temporal mensal da taxa geral de consultas, contemplando o período de janeiro de 2017 a dezembro de 2024.
+
+```{r}
+serie_dados <- read_excel("dados/dados_3082.xlsx", sheet = "MedicinaBR") %>%
+  rename(
+    competencia = starts_with("Compet"),
+    taxa_geral = "Taxa Consulta Geral"
+  ) %>%
+  mutate(
+    competencia = as.character(competencia),
+    Ano = as.integer(substr(competencia, 1, 4)),
+    Mes = as.integer(substr(competencia, 5, 6)),
+    data = as.Date(sprintf("%d-%02d-01", Ano, Mes))
+  ) %>%
+  arrange(data)
+```
+
+Após a preparação dos dados, foram realizadas verificações quanto à quantidade de observações, ao intervalo de datas e à presença de valores ausentes na variável de interesse.
+
+```{r}
+nrow(serie_dados) 
+range(serie_dados$data)
+sum(is.na(serie_dados$taxa_geral))
+```
+
+As verificações confirmaram que a base possui 96 observações mensais, abrangendo o período de janeiro de 2017 a dezembro de 2024, sem valores ausentes na variável `taxa_geral`. Com isso, foi construída a série temporal `ts_serie`, considerando frequência 12, correspondente às observações mensais de cada ano.
+
+```{r}
+ts_serie <- ts(serie_dados$taxa_geral, start = c(2017, 1), frequency = 12)
+```
+
+### 2.2. Análise exploratória
+
+Inicialmente, foi realizada uma análise gráfica da série temporal, com o objetivo de observar seu comportamento ao longo dos anos e identificar possíveis padrões de tendência, sazonalidade e oscilações.
+
+```{r}
+autoplot(ts_serie) +
+  labs(
+    title = "Série temporal da taxa geral de consultas",
+    x = "Ano",
+    y = "Taxa geral de consultas"
+  ) +
+  theme_minimal()
+```
+
+O gráfico evidencia mudanças no comportamento da série ao longo do período analisado. Destacam-se a queda acentuada observada em 2020 e o aumento expressivo a partir de 2022, seguido por oscilações em níveis mais elevados. Essas características sugerem possíveis mudanças de nível e tendência ao longo do tempo, indicando que a série pode não apresentar um comportamento estacionário. Visualmente, também não é possível identificar um padrão sazonal bem definido, sendo necessária a aplicação de ferramentas específicas para investigar essa característica.
+
+### 2.3. Estatísticas descritivas
+
+Para complementar a análise gráfica, foram calculadas medidas descritivas da taxa geral de consultas, incluindo média, mediana, desvio-padrão, valores mínimo e máximo. Essas medidas permitem resumir o comportamento da variável ao longo do período analisado.
+
+```{r}
+serie_dados %>%
+  summarise(
+    Média = mean(taxa_geral, na.rm = TRUE),
+    Mediana = median(taxa_geral, na.rm = TRUE),
+    Desvio_Padrão = sd(taxa_geral, na.rm = TRUE),
+    Mínimo = min(taxa_geral, na.rm = TRUE),
+    Máximo = max(taxa_geral, na.rm = TRUE)
+  )
+```
+
+As estatísticas descritivas mostram que a taxa geral de consultas apresentou média de 81,375 e mediana de 74,59. O desvio-padrão foi de 26,46, indicando uma dispersão considerável dos valores. A série apresentou mínimo de 30,5 e máximo de 159,05, evidenciando uma variação expressiva entre os meses analisados.
+
+Com o objetivo de investigar a evolução da taxa geral de consultas ao longo do período, foram calculadas medidas descritivas separadamente para cada ano. Essa análise permite comparar o comportamento da série entre os diferentes anos.
+
+```{r}
+serie_dados %>%
+  group_by(Ano) %>%
+  summarise(
+    Média = mean(taxa_geral),
+    Mediana = median(taxa_geral),
+    Desvio_Padrão = sd(taxa_geral),
+    Mínimo = min(taxa_geral),
+    Máximo = max(taxa_geral)
+  )
+```
+
+A análise das estatísticas descritivas anuais reforça as mudanças observadas no gráfico da série temporal. Destaca-se a redução da taxa média em 2020, seguida de uma recuperação em 2021 e de um aumento expressivo em 2022. Nos dois últimos anos, verifica-se uma diminuição gradual da média, mantendo-se, entretanto, em patamares superiores aos observados nos anos iniciais da série.
+
+### 2.4. Funções de autocorrelação (ACF e PACF)
+
+Agora vamos investigar a dependência temporal entre as observações. Para isso, utilizaremos os gráficos da função de autocorrelação (ACF) e da função de autocorrelação parcial (PACF).
+
+```{r}
+Acf(ts_serie, main = "ACF da taxa de consulta geral")
+Pacf(ts_serie, main = "PACF da taxa de consulta geral")
+```
+
+A análise das funções de autocorrelação evidencia uma forte dependência temporal na série. A ACF apresenta autocorrelações positivas e um decaimento gradual ao longo das defasagens, enquanto a PACF destaca um pico expressivo na primeira defasagem. Esse comportamento sugere possíveis indícios de não estacionariedade. Além disso, não se observa um padrão sazonal claramente definido nos gráficos, sendo necessária a realização de testes estatísticos para investigar a estacionariedade da série.
+
+### 2.5. Decomposição da série temporal
+
+Agora vamos separar a série em três componentes: tendência, sazonalidade e componente aleatória (resíduos).
+
+```{r}
+decomposicao <- decompose(ts_serie)
+plot(decomposicao)
+```
+
+A decomposição da série evidencia a presença de componentes de tendência e sazonalidade. A tendência apresenta mudanças expressivas ao longo do período, especialmente o crescimento observado a partir de 2022. O componente sazonal, por sua vez, demonstra um padrão recorrente ao longo dos anos, sugerindo a existência de variações associadas aos meses do ano. Já o componente aleatório apresenta oscilações em torno de zero, representando a parcela da série não explicada pelos demais componentes.
+
+### 2.6. Testes de estacionariedade
+
+Para complementar as evidências gráficas, vamos aplicar os testes de ADF e KPSS, que permitem investigar a estacionariedade da série.
+
+```{r}
+tseries::adf.test(ts_serie)
+tseries::kpss.test(ts_serie)
+```
+
+Os resultados dos testes ADF e KPSS são convergentes quanto à indicação de não estacionariedade da série em nível. No teste ADF, o valor-p de 0,5648 não permite rejeitar a hipótese nula de presença de raiz unitária. De forma complementar, o teste KPSS apresentou valor-p de 0,01, levando à rejeição da hipótese nula de estacionariedade. Portanto, os resultados indicam que a série não é estacionária em nível, sugerindo a necessidade de transformações antes da aplicação de determinados modelos de previsão.
+
+# 3. Modelos de regressão com tendência e sazonalidade
+
+Após a análise exploratória, foram ajustados modelos de regressão com o objetivo de representar o comportamento da série por meio de componentes de tendência e sazonalidade. Foram consideradas diferentes especificações, permitindo avaliar como a inclusão desses componentes influencia o ajuste aos dados.
+
+### 3.1. Modelo apenas com tendência
+
+Inicialmente, foi ajustado um modelo de regressão considerando apenas a tendência temporal da série. O objetivo é avaliar se uma tendência linear é capaz de representar o comportamento da taxa geral de consultas ao longo do período analisado.
+
+```{r}
+modelo_tendencia <- tslm(ts_serie ~ trend)
+
+autoplot(ts_serie, series = "Observado") +
+  autolayer(
+    fitted(modelo_tendencia),
+    series = "Ajuste"
+  ) +
+  labs(
+    x = "Tempo",
+    y = "Taxa de consulta geral",
+    colour = ""
+  ) +
+  theme_minimal()
+```
+
+O gráfico evidencia uma tendência linear crescente ao longo do período analisado. Entretanto, o modelo apresenta dificuldades em representar as oscilações da série, especialmente a queda observada em 2020 e o aumento expressivo a partir de 2022. Dessa forma, embora capture uma tendência geral de crescimento, o ajuste visual indica que apenas a componente de tendência pode não ser suficiente para representar adequadamente o comportamento dos dados.
+
+```{r}
+summary(modelo_tendencia)
+```
+
+Os resultados indicam que o coeficiente associado à tendência é positivo e estatisticamente significativo (valor-p \< 0,001), sugerindo um crescimento médio de aproximadamente 0,622 unidade na taxa geral de consultas por mês. O modelo apresentou coeficiente de determinação (R²) de 0,429, indicando que a tendência linear explica aproximadamente 42,9% da variabilidade da série. Apesar da significância da tendência, o percentual de explicação e a análise gráfica sugerem que o modelo não captura completamente as oscilações observadas ao longo do período.
+
+```{r}
+checkresiduals(modelo_tendencia, test = 'LB')
+```
+
+O diagnóstico dos resíduos evidencia que o modelo não conseguiu capturar toda a dependência temporal presente na série. A análise gráfica mostra períodos com resíduos predominantemente positivos ou negativos, além de diversas autocorrelações que ultrapassam os limites de confiança. Esse comportamento é confirmado pelo teste de Ljung-Box, cujo valor-p foi inferior a 0,001, levando à rejeição da hipótese nula de ausência de autocorrelação. Dessa forma, os resíduos não se comportam como ruído branco, indicando que o modelo apenas com tendência não representa adequadamente a estrutura temporal dos dados.
+
+### 3.2. Modelo com tendência e sazonalidade
+
+Em seguida, foi ajustado um modelo de regressão com tendência linear e sazonalidade mensal. A inclusão da componente sazonal permite considerar possíveis diferenças sistemáticas entre os meses do ano, além da evolução temporal da série.
+
+Foi ajustado um modelo de regressão com tendência linear e efeitos sazonais. Foram utilizadas duas parametrizações: uma com categoria de referência, na qual um dos meses é adotado como base de comparação, e outra com restrição de soma zero, na qual os efeitos sazonais são definidos de modo que sua soma seja igual a zero.
+
+```{r}
+# Parametrização com categoria de referência
+modelo_sazonal_referencia <- tslm(ts_serie ~ trend + season)
+summary(modelo_sazonal_referencia)
+```
+
+```{r}
+# Parametrização com restrição de soma zero
+sazonalidade <- factor(cycle(ts_serie))
+contrasts(sazonalidade) <- contr.sum(12)
+modelo_sazonal_soma_zero <- tslm(
+  ts_serie ~ trend + sazonalidade
+)
+summary(modelo_sazonal_soma_zero)
+```
+
+Os resultados mostram que a tendência linear permanece positiva e estatisticamente significativa nas duas parametrizações. O modelo apresentou R² de 0,4985, indicando que aproximadamente 49,85% da variabilidade da série é explicada conjuntamente pela tendência e pela sazonalidade. Na parametrização com categoria de referência, nenhum efeito mensal apresentou significância estatística ao nível de 5%. Já na parametrização com restrição de soma zero, o coeficiente associado ao oitavo mês apresentou significância estatística. Apesar das diferenças na interpretação dos coeficientes, as duas especificações produziram os mesmos valores ajustados e, consequentemente, o mesmo desempenho de ajuste.
+
+```{r}
+autoplot(ts_serie, series = "Observado") +
+  autolayer(
+    fitted(modelo_sazonal_soma_zero),
+    series = "Ajuste"
+  ) +
+  labs(
+    title = "Modelo com tendência e sazonalidade",
+    x = "Tempo",
+    y = "Taxa geral de consultas",
+    colour = ""
+  ) +
+  theme_minimal()
+```
+
+A representação gráfica mostra que a inclusão da componente sazonal permite ao modelo acompanhar parte das oscilações mensais da série. Entretanto, permanecem diferenças expressivas entre os valores observados e ajustados, especialmente nas variações mais acentuadas registradas em 2020 e 2022. Assim, apesar da inclusão da sazonalidade, o modelo ainda apresenta limitações na representação do comportamento da série.
+
+```{r}
+checkresiduals(modelo_sazonal_soma_zero)
+```
+
+O diagnóstico dos resíduos indica que, mesmo com a inclusão da componente sazonal, permanece uma dependência temporal significativa. A função de autocorrelação apresenta diversos valores fora dos limites de confiança, evidenciando que os resíduos não se comportam como ruído branco. Esse resultado é confirmado pelo teste de Breusch-Godfrey, cujo valor-p foi de 3,877 × 10⁻⁹, levando à rejeição da hipótese nula de ausência de autocorrelação serial. Portanto, a inclusão da sazonalidade não foi suficiente para eliminar a dependência temporal presente nos resíduos.
+
+### 3.3. Modelo com tendência ao quadrado e sazonalidade
+
+Para permitir uma maior flexibilidade na representação da evolução temporal da série, foi considerado um modelo com tendência quadrática e sazonalidade mensal. A inclusão do termo quadrático permite representar possíveis curvaturas na tendência, enquanto a componente sazonal considera as variações recorrentes entre os meses do ano.
+
+```{r}
+sazonalidade <- factor(cycle(ts_serie))
+contrasts(sazonalidade) <- contr.sum(12)
+modelo_reg_quadratico <- tslm(ts_serie ~ trend + I(trend^2) + sazonalidade)
+summary(modelo_reg_quadratico)
+```
+
+Os resultados indicam que o termo quadrático da tendência apresentou coeficiente positivo e estatisticamente significativo (valor-p = 0,0048), sugerindo uma curvatura na evolução temporal da série. Por outro lado, o termo linear não apresentou significância estatística. Em relação à sazonalidade, apenas o efeito associado ao oitavo mês foi significativo ao nível de 5%. O modelo apresentou R² de 0,5451, indicando que aproximadamente 54,51% da variabilidade da série é explicada pelos componentes incluídos. Em comparação com o modelo anterior, houve aumento do R² e redução do erro padrão residual, sugerindo uma melhora no ajuste.
+
+```{r}
+autoplot(ts_serie, series = "Observado") +
+  autolayer(
+    fitted(modelo_reg_quadratico),
+    series = "Tendencia quadratica + sazonalidade"
+  ) +
+  labs(
+    x = "Tempo",
+    y = "Taxa de consulta geral",
+    colour = ""
+  ) +
+  theme_minimal()
+```
+
+A análise gráfica indica que o modelo com tendência quadrática e sazonalidade apresenta maior flexibilidade para representar a evolução temporal da série. Entretanto, ainda são observadas diferenças entre os valores observados e ajustados, especialmente nas variações mais acentuadas de 2020 e 2022. Dessa forma, embora a inclusão do termo quadrático tenha contribuído para melhorar o ajuste, o modelo ainda apresenta limitações na representação de determinados movimentos da série.
+
+```{r}
+checkresiduals(modelo_reg_quadratico)
+```
+
+O diagnóstico dos resíduos indica que, mesmo após a inclusão da tendência quadrática e da sazonalidade, permanece uma dependência temporal significativa. A função de autocorrelação apresenta diversos valores fora dos limites de confiança, evidenciando que os resíduos não se comportam como ruído branco. Esse resultado é confirmado pelo teste de Breusch-Godfrey, cujo valor-p foi de 7,456 × 10⁻⁹, levando à rejeição da hipótese nula de ausência de autocorrelação serial. Portanto, apesar da melhora no ajuste do modelo, a estrutura temporal da série ainda não foi completamente capturada.
+
+De maneira geral, os três modelos de regressão apresentaram limitações na representação da estrutura temporal da série. Embora a inclusão de componentes sazonais e de uma tendência quadrática tenha proporcionado melhorias no ajuste, os diagnósticos indicaram a permanência de autocorrelação nos resíduos em todas as especificações. Dessa forma, os modelos não foram considerados adequados para prosseguir com a etapa de previsão, sendo necessária a investigação de métodos capazes de representar melhor a dependência temporal dos dados.
+
+# 4. Modelos de suavização exponencial
+
+Após a análise dos modelos de regressão, foram considerados métodos de suavização exponencial para representar o comportamento da série temporal. Esses métodos permitem modelar componentes como nível, tendência e sazonalidade, por meio de diferentes estruturas de suavização.
+
+### 4.1 Suavização exponencial simples — ETS(A,N,N)
+
+Inicialmente, foi ajustado o modelo de suavização exponencial simples, que considera apenas o componente de nível, sem incorporar tendência ou sazonalidade. Esse modelo permite representar séries cujo comportamento é descrito principalmente por um nível que varia ao longo do tempo.
+
+```{r}
+modelo_ANN <- ets(ts_serie, model = "ANN", damped = FALSE)
+summary(modelo_ANN)
+```
+
+O modelo de suavização exponencial simples apresentou parâmetro de suavização do nível igual a 0,6387. Entre as medidas de erro, obteve RMSE de 11,97, MAE de 9,09 e MAPE de 11,71%. A autocorrelação dos resíduos na primeira defasagem foi próxima de zero (-0,0064). Esses resultados fornecem uma avaliação inicial do ajuste, que será complementada pela análise gráfica e pelo diagnóstico dos resíduos.
+
+```{r}
+autoplot(ts_serie, series = "Observado") +
+  autolayer(
+    fitted(modelo_ANN),
+    series = "ETS(A,N,N)"
+  ) +
+  labs(
+    title = "Suavização exponencial simples",
+    x = "Tempo",
+    y = "Taxa geral de consultas",
+    colour = ""
+  ) +
+  theme_minimal()
+```
+
+A análise gráfica indica que o modelo de suavização exponencial simples acompanha parte das oscilações da série, apresentando ajustes próximos aos valores observados em diversos períodos. Entretanto, são observadas diferenças nas variações mais acentuadas, especialmente em 2020 e 2022. Essas limitações podem estar relacionadas à ausência de componentes de tendência e sazonalidade no modelo.
+
+```{r}
+checkresiduals(modelo_ANN)
+```
+
+O diagnóstico dos resíduos indica um comportamento satisfatório para o modelo ETS(A,N,N). Graficamente, os resíduos oscilam em torno de zero, sem apresentar uma tendência evidente, e o histograma sugere uma distribuição aproximadamente simétrica. Embora a função de autocorrelação apresente um pico significativo na defasagem 12, o teste de Ljung-Box não rejeitou a hipótese nula de ausência de autocorrelação (valor-p = 0,125). Dessa forma, não foram encontradas evidências estatísticas suficientes de autocorrelação residual, indicando que o modelo conseguiu capturar boa parte da dependência temporal presente na série.
+
+### 4.2 Método de Holt — ETS(A,A,N)
+
+Em seguida, foi ajustado o método de Holt, que incorpora uma componente de tendência aditiva ao nível da série, permitindo representar sua evolução ao longo do tempo sem considerar sazonalidade.
+
+```{r}
+modelo_AAN <- ets(ts_serie, model = "AAN", damped = FALSE)
+summary(modelo_AAN)
+```
+
+O modelo ETS(A,A,N), correspondente ao método de Holt, apresentou parâmetro de suavização do nível igual a 0,633 e parâmetro de suavização da tendência próximo de zero (0,0001). Esse resultado indica que a atualização da componente de tendência ocorre de maneira bastante lenta. Em relação às medidas de erro, o modelo apresentou RMSE de 11,94, MAE de 9,06 e MAPE de 11,72%. Esses valores foram próximos aos obtidos pelo modelo de suavização exponencial simples, indicando pouca diferença entre os ajustes realizados pelos dois modelos.
+
+```{r}
+autoplot(ts_serie, series = "Observado") +
+  autolayer(
+    fitted(modelo_AAN),
+    series = "ETS(A,A,N)"
+  ) +
+  labs(
+    title = "Método de Holt",
+    x = "Tempo",
+    y = "Taxa geral de consultas",
+    colour = ""
+  ) +
+  theme_minimal()
+```
+
+A análise gráfica indica que o método de Holt acompanha de maneira satisfatória a evolução geral da série, representando as principais mudanças de nível ao longo do período. Entretanto, são observadas diferenças entre os valores observados e ajustados, principalmente nas variações mais acentuadas registradas em 2020 e 2022. Além disso, o modelo apresenta certa dificuldade em acompanhar mudanças bruscas nas observações, o que pode estar relacionado à baixa atualização da componente de tendência.
+
+```{r}
+checkresiduals(modelo_AAN)
+```
+
+O diagnóstico dos resíduos indica um comportamento satisfatório para o modelo ETS(A,A,N). Graficamente, os resíduos oscilam em torno de zero, sem apresentar uma tendência evidente, e o histograma sugere uma distribuição aproximadamente simétrica. Embora a função de autocorrelação apresente um pico significativo na defasagem 12, o teste de Ljung-Box não rejeitou a hipótese nula de ausência de autocorrelação (valor-p = 0,1285). Dessa forma, não foram encontradas evidências estatísticas suficientes de autocorrelação residual, indicando que o modelo conseguiu capturar boa parte da dependência temporal presente na série.
+
+### 4.3 Método de Holt-Winters — ETS(A,A,A)
+
+Por fim, foi ajustado o método de Holt-Winters com componentes aditivos de nível, tendência e sazonalidade. Esse modelo permite representar simultaneamente a evolução temporal da série e as variações sazonais recorrentes.
+
+```{r}
+modelo_AAA <- ets(ts_serie, model = "AAA", damped = FALSE)
+summary(modelo_AAA)
+```
+
+O modelo ETS(A,A,A), correspondente ao método de Holt-Winters, apresentou parâmetros de suavização do nível, da tendência e da sazonalidade iguais a 0,6091, 0,0001 e 0,0001, respectivamente. Os valores reduzidos de beta e gamma indicam que as componentes de tendência e sazonalidade são atualizadas muito lentamente. Em relação às medidas de erro, o modelo apresentou RMSE de 9,61, MAE de 7,04 e MAPE de 9,49%, resultados inferiores aos obtidos pelos modelos anteriores. Esses valores indicam uma melhora no ajuste da série com a inclusão da componente sazonal.
+
+```{r}
+autoplot(ts_serie, series = "Observado") +
+  autolayer(
+    fitted(modelo_AAA),
+    series = "Holt-Winters"
+  ) +
+  labs(
+    title = "Método de Holt-Winters",
+    x = "Tempo",
+    y = "Taxa geral de consultas",
+    colour = ""
+  ) +
+  theme_minimal()
+```
+
+A análise gráfica demonstra que o modelo ETS(A,A,A) apresentou um bom ajuste aos dados observados, acompanhando satisfatoriamente as oscilações da série ao longo do período analisado. Em comparação com os modelos anteriores, observa-se maior proximidade entre os valores observados e ajustados, especialmente nas variações mais acentuadas. Esse resultado é consistente com a redução das medidas de erro obtidas pelo modelo.
+
+```{r}
+checkresiduals(modelo_AAA)
+```
+
+O diagnóstico dos resíduos também apresentou resultados satisfatórios. Os resíduos oscilaram em torno de zero e não foram identificadas evidências estatísticas suficientes de autocorrelação pelo teste de Ljung-Box. Dessa forma, considerando conjuntamente o ajuste gráfico, as medidas de erro e o diagnóstico dos resíduos, o modelo ETS(A,A,A) apresentou resultados promissores para representar o comportamento da série.
+
+```{r}
+modelo_ANN$aicc
+modelo_AAN$aicc
+modelo_AAA$aicc
+```
+
+A comparação dos três modelos de suavização exponencial foi realizada por meio das medidas de erro e do critério AICc. O modelo ETS(A,A,A) apresentou os menores valores de RMSE (9,61), MAE (7,04) e MAPE (9,49%), além do menor AICc (914,43). Adicionalmente, apresentou bom ajuste gráfico e diagnóstico satisfatório dos resíduos, sem evidências estatísticas suficientes de autocorrelação pelo teste de Ljung-Box. Dessa forma, entre os modelos avaliados, o método de Holt-Winters (ETS(A,A,A)) foi selecionado como o mais adequado para representar a série temporal.
