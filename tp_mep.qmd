@@ -23,6 +23,22 @@ Diante disso, o objetivo deste trabalho é aplicar e comparar diferentes método
 
 ### 2.1. Importação e preparação dos dados
 
+```{r, results = FALSE}
+if(!require(dplyr)) install.packages("dplyr")
+if(!require(tidyr)) install.packages("tidyr")
+if(!require(readxl)) install.packages("readxl")
+if(!require(forecast)) install.packages("forecast")
+if(!require(ggplot2)) install.packages("ggplot2")
+
+if(!requireNamespace("tseries", quietly = TRUE)) install.packages("tseries")
+
+library(dplyr)
+library(tidyr)
+library(readxl)
+library(forecast)
+library(ggplot2)
+```
+
 Inicialmente, os dados foram importados e organizados para a construção da série temporal mensal da taxa geral de consultas, contemplando o período de janeiro de 2017 a dezembro de 2024.
 
 ```{r}
@@ -129,7 +145,7 @@ A decomposição da série evidencia a presença de componentes de tendência e 
 
 Para complementar as evidências gráficas, vamos aplicar os testes de ADF e KPSS, que permitem investigar a estacionariedade da série.
 
-```{r}
+```{r, warning = FALSE}
 tseries::adf.test(ts_serie)
 tseries::kpss.test(ts_serie)
 ```
@@ -169,10 +185,12 @@ summary(modelo_tendencia)
 Os resultados indicam que o coeficiente associado à tendência é positivo e estatisticamente significativo (valor-p \< 0,001), sugerindo um crescimento médio de aproximadamente 0,622 unidade na taxa geral de consultas por mês. O modelo apresentou coeficiente de determinação (R²) de 0,429, indicando que a tendência linear explica aproximadamente 42,9% da variabilidade da série. Apesar da significância da tendência, o percentual de explicação e a análise gráfica sugerem que o modelo não captura completamente as oscilações observadas ao longo do período.
 
 ```{r}
-checkresiduals(modelo_tendencia, test = 'LB')
+lb_tendencia <- checkresiduals(modelo_tendencia, test = 'LB')
+sw_tendencia <- shapiro.test(residuals(modelo_tendencia))
+sw_tendencia
 ```
 
-O diagnóstico dos resíduos evidencia que o modelo não conseguiu capturar toda a dependência temporal presente na série. A análise gráfica mostra períodos com resíduos predominantemente positivos ou negativos, além de diversas autocorrelações que ultrapassam os limites de confiança. Esse comportamento é confirmado pelo teste de Ljung-Box, cujo valor-p foi inferior a 0,001, levando à rejeição da hipótese nula de ausência de autocorrelação. Dessa forma, os resíduos não se comportam como ruído branco, indicando que o modelo apenas com tendência não representa adequadamente a estrutura temporal dos dados.
+O diagnóstico dos resíduos evidencia que o modelo não conseguiu capturar toda a dependência temporal presente na série. A análise gráfica mostra períodos com resíduos predominantemente positivos ou negativos, além de diversas autocorrelações que ultrapassam os limites de confiança. Esse comportamento é confirmado pelo teste de Ljung-Box, cujo valor-p foi inferior a 0,001, levando à rejeição da hipótese nula de ausência de autocorrelação. Dessa forma, os resíduos não se comportam como ruído branco, indicando que o modelo apenas com tendência não representa adequadamente a estrutura temporal dos dados, mesmo que o teste de Shapiro-Wilk (valor-p = 0,628) não tenha rejeitado a hipótese nula de normalidade dos resíduos ao nível de 5% de significância.
 
 ### 3.2. Modelo com tendência e sazonalidade
 
@@ -216,10 +234,12 @@ autoplot(ts_serie, series = "Observado") +
 A representação gráfica mostra que a inclusão da componente sazonal permite ao modelo acompanhar parte das oscilações mensais da série. Entretanto, permanecem diferenças expressivas entre os valores observados e ajustados, especialmente nas variações mais acentuadas registradas em 2020 e 2022. Assim, apesar da inclusão da sazonalidade, o modelo ainda apresenta limitações na representação do comportamento da série.
 
 ```{r}
-checkresiduals(modelo_sazonal_soma_zero)
+lb_sazonal <- checkresiduals(modelo_sazonal_soma_zero, test = 'LB')
+sw_sazonal <- shapiro.test(residuals(modelo_sazonal_soma_zero))
+sw_sazonal
 ```
 
-O diagnóstico dos resíduos indica que, mesmo com a inclusão da componente sazonal, permanece uma dependência temporal significativa. A função de autocorrelação apresenta diversos valores fora dos limites de confiança, evidenciando que os resíduos não se comportam como ruído branco. Esse resultado é confirmado pelo teste de Breusch-Godfrey, cujo valor-p foi de 3,877 × 10⁻⁹, levando à rejeição da hipótese nula de ausência de autocorrelação serial. Portanto, a inclusão da sazonalidade não foi suficiente para eliminar a dependência temporal presente nos resíduos.
+O diagnóstico dos resíduos indica que, mesmo com a inclusão da componente sazonal, permanece uma dependência temporal significativa. A função de autocorrelação apresenta diversos valores fora dos limites de confiança, evidenciando que os resíduos não se comportam como ruído branco. Esse resultado é confirmado pelo teste de Ljung-Box, cujo valor-p foi inferior a 0,001, levando à rejeição da hipótese nula de ausência de autocorrelação serial. Portanto, a inclusão da sazonalidade não foi suficiente para eliminar a dependência temporal presente nos resíduos, mesmo que o teste de Shapiro-Wilk (valor-p = 0,559) não tenha rejeitado a hipótese nula de normalidade dos resíduos ao nível de 5% de significância.
 
 ### 3.3. Modelo com tendência ao quadrado e sazonalidade
 
@@ -251,12 +271,97 @@ autoplot(ts_serie, series = "Observado") +
 A análise gráfica indica que o modelo com tendência quadrática e sazonalidade apresenta maior flexibilidade para representar a evolução temporal da série. Entretanto, ainda são observadas diferenças entre os valores observados e ajustados, especialmente nas variações mais acentuadas de 2020 e 2022. Dessa forma, embora a inclusão do termo quadrático tenha contribuído para melhorar o ajuste, o modelo ainda apresenta limitações na representação de determinados movimentos da série.
 
 ```{r}
-checkresiduals(modelo_reg_quadratico)
+lb_quadratico <- checkresiduals(modelo_reg_quadratico, test = 'LB')
+sw_quadratico <- shapiro.test(residuals(modelo_reg_quadratico))
+sw_quadratico
 ```
 
-O diagnóstico dos resíduos indica que, mesmo após a inclusão da tendência quadrática e da sazonalidade, permanece uma dependência temporal significativa. A função de autocorrelação apresenta diversos valores fora dos limites de confiança, evidenciando que os resíduos não se comportam como ruído branco. Esse resultado é confirmado pelo teste de Breusch-Godfrey, cujo valor-p foi de 7,456 × 10⁻⁹, levando à rejeição da hipótese nula de ausência de autocorrelação serial. Portanto, apesar da melhora no ajuste do modelo, a estrutura temporal da série ainda não foi completamente capturada.
+O diagnóstico dos resíduos indica que, mesmo após a inclusão da tendência quadrática e da sazonalidade, permanece uma dependência temporal significativa. A função de autocorrelação apresenta diversos valores fora dos limites de confiança, evidenciando que os resíduos não se comportam como ruído branco. Esse resultado é confirmado pelo teste de Ljung-Box, cujo valor-p foi inferior a 0,001, levando à rejeição da hipótese nula de ausência de autocorrelação serial. Portanto, apesar da melhora no ajuste do modelo, a estrutura temporal da série ainda não foi completamente capturada, mesmo que o teste de Shapiro-Wilk (valor-p = 0,187) não tenha rejeitado a hipótese nula de normalidade dos resíduos ao nível de 5% de significância.
 
-De maneira geral, os três modelos de regressão apresentaram limitações na representação da estrutura temporal da série. Embora a inclusão de componentes sazonais e de uma tendência quadrática tenha proporcionado melhorias no ajuste, os diagnósticos indicaram a permanência de autocorrelação nos resíduos em todas as especificações. Dessa forma, os modelos não foram considerados adequados para prosseguir com a etapa de previsão, sendo necessária a investigação de métodos capazes de representar melhor a dependência temporal dos dados.
+De maneira geral, os três modelos de regressão apresentaram limitações na representação da estrutura temporal da série. Embora a inclusão de componentes sazonais e de uma tendência quadrática tenha proporcionado melhorias no ajuste, os diagnósticos indicaram a permanência de autocorrelação nos resíduos em todas as especificações. Dessa forma, apesar de suas limitações na captura da dependência temporal, esses modelos serão avaliados na etapa de previsão fora da amostra para fins de comparação (*benchmark*) com os métodos de suavização exponencial e ARIMA/SARIMA.
+
+### 3.4. Análise de previsões com regressão
+
+Para avaliar o desempenho preditivo fora da amostra, a série temporal de 96 observações mensais foi dividida em conjunto de treinamento e conjunto de teste. Seguindo a proporção de 80%/20% com limite máximo de 18 meses para séries mensais, foram reservados os últimos 18 meses para teste (julho de 2023 a dezembro de 2024) e os 78 meses iniciais para treinamento (janeiro de 2017 a junho de 2023).
+
+```{r}
+n_teste <- 18
+n <- length(ts_serie)
+
+serie_treino <- window(
+  ts_serie,
+  end = time(ts_serie)[n - n_teste]
+)
+
+serie_teste <- window(
+  ts_serie,
+  start = time(ts_serie)[n - n_teste + 1]
+)
+
+length(serie_treino); start(serie_treino); end(serie_treino)
+length(serie_teste); start(serie_teste); end(serie_teste)
+```
+
+```{r}
+autoplot(serie_treino, series = "Treino") +
+  autolayer(serie_teste, series = "Teste") +
+  labs(
+    title = "Separação da série em treino e teste",
+    x = "Tempo",
+    y = "Taxa de consulta geral",
+    colour = ""
+  ) +
+  theme_minimal()
+```
+
+A seguir, os três modelos de regressão foram reajustados utilizando exclusivamente a base de treino, gerando previsões para o horizonte de 18 meses correspondente à base de teste.
+
+```{r}
+# Ajuste apenas com tendência
+modelo_tendencia_treino <- tslm(serie_treino ~ trend)
+prev_tendencia <- forecast(modelo_tendencia_treino, h = n_teste)
+
+# Ajuste com tendência e sazonalidade
+modelo_reg_sazonal_treino <- tslm(serie_treino ~ trend + season)
+prev_sazonal <- forecast(modelo_reg_sazonal_treino, h = n_teste)
+
+# Ajuste com tendência quadrática e sazonalidade
+modelo_reg_quadratico_treino <- tslm(
+  serie_treino ~ trend + I(trend^2) + season
+)
+prev_quadratico <- forecast(modelo_reg_quadratico_treino, h = n_teste)
+
+coef(modelo_tendencia_treino)
+coef(modelo_reg_sazonal_treino)
+coef(modelo_reg_quadratico_treino)
+```
+
+```{r}
+autoplot(serie_treino, series = "Treino") +
+  autolayer(serie_teste, series = "Teste") +
+  autolayer(prev_tendencia$mean, series = "Tendencia") +
+  autolayer(prev_sazonal$mean, series = "Tendencia + sazonalidade") +
+  autolayer(prev_quadratico$mean, series = "Tendencia quadratica + sazonalidade") +
+  labs(
+    title = "Previsões dos modelos de regressão na base de teste",
+    x = "Tempo",
+    y = "Taxa de consulta geral",
+    colour = ""
+  ) +
+  theme_minimal()
+```
+
+A comparação visual das previsões na base de teste evidencia comportamentos distintos entre as especificações. Os modelos com tendência linear (com e sem sazonalidade) mantêm projeções próximas ao patamar observado entre julho de 2023 e dezembro de 2024, com a especificação sazonal acompanhando parte das oscilações mensais da série. Em contrapartida, o modelo com tendência quadrática e sazonalidade superestima fortemente os valores futuros, dado que, ao capturar o salto expressivo ocorrido a partir de 2022 na base de treino, a curvatura positiva do termo quadrático cresce de uma forma acelerada que não se confirma na base de teste, onde a série fica mais estável.
+
+```{r}
+accuracy(prev_tendencia, serie_teste)
+accuracy(prev_sazonal, serie_teste)
+accuracy(prev_quadratico, serie_teste)
+```
+
+As métricas de desempenho confirmam o padrão observado graficamente. Embora o modelo com tendência quadrática e sazonalidade tenha apresentado o melhor ajuste dentro da amostra de treino ($\text{RMSE} = 16{,}07$; $\text{MAE} = 13{,}71$; $\text{MAPE} = 19{,}66\%$), seu desempenho fora da amostra decaiu de forma brusca ($\text{RMSE} = 53{,}36$; $\text{MAE} = 48{,}07$; $\text{MAPE} = 46{,}45\%$), com erro médio fortemente negativo ($\text{ME} = -48{,}07$), caracterizando superestimação causada pelo uso da tendência quadrática.
+
+No geral, dentre os modelos de regressão avaliados, a especificação com tendência linear e sazonalidade obteve o melhor desempenho preditivo na base de teste ($\text{RMSE} = 11{,}06$; $\text{MAE} = 9{,}06$; $\text{MAPE} = 8{,}28\%$), superando ligeiramente o modelo apenas com tendência linear ($\text{RMSE} = 12{,}95$; $\text{MAE} = 9{,}54$; $\text{MAPE} = 8{,}68\%$). Esse resultado indica que, apesar das limitações estruturais apontadas no diagnóstico dos resíduos, a combinação de tendência linear com efeitos sazonais produziu as previsões mais consistentes dentro do grupo de regressão.
 
 # 4. Modelos de suavização exponencial
 
@@ -291,10 +396,12 @@ autoplot(ts_serie, series = "Observado") +
 A análise gráfica indica que o modelo de suavização exponencial simples acompanha parte das oscilações da série, apresentando ajustes próximos aos valores observados em diversos períodos. Entretanto, são observadas diferenças nas variações mais acentuadas, especialmente em 2020 e 2022. Essas limitações podem estar relacionadas à ausência de componentes de tendência e sazonalidade no modelo.
 
 ```{r}
-checkresiduals(modelo_ANN)
+lb_ANN <- checkresiduals(modelo_ANN)
+sw_ANN <- shapiro.test(residuals(modelo_ANN))
+sw_ANN
 ```
 
-O diagnóstico dos resíduos indica um comportamento satisfatório para o modelo ETS(A,N,N). Graficamente, os resíduos oscilam em torno de zero, sem apresentar uma tendência evidente, e o histograma sugere uma distribuição aproximadamente simétrica. Embora a função de autocorrelação apresente um pico significativo na defasagem 12, o teste de Ljung-Box não rejeitou a hipótese nula de ausência de autocorrelação (valor-p = 0,125). Dessa forma, não foram encontradas evidências estatísticas suficientes de autocorrelação residual, indicando que o modelo conseguiu capturar boa parte da dependência temporal presente na série.
+O diagnóstico dos resíduos indica um comportamento satisfatório para o modelo ETS(A,N,N). Graficamente, os resíduos oscilam em torno de zero, sem apresentar uma tendência evidente, e o histograma sugere uma distribuição aproximadamente simétrica. Embora a função de autocorrelação apresente um pico significativo na defasagem 12, o teste de Ljung-Box não rejeitou a hipótese nula de ausência de autocorrelação (valor-p = 0,125). Além disso, o valor-p do teste de Shapiro-Wilk, por ser maior que 0,05, leva à não rejeição da hipótese de normalidade. Dessa forma, como não foram encontradas evidências estatísticas suficientes de autocorrelação residual e há indícios de normalidade, o modelo conseguiu capturar boa parte da dependência temporal presente na série.
 
 ### 4.2 Método de Holt — ETS(A,A,N)
 
@@ -325,10 +432,12 @@ autoplot(ts_serie, series = "Observado") +
 A análise gráfica indica que o método de Holt acompanha de maneira satisfatória a evolução geral da série, representando as principais mudanças de nível ao longo do período. Entretanto, são observadas diferenças entre os valores observados e ajustados, principalmente nas variações mais acentuadas registradas em 2020 e 2022. Além disso, o modelo apresenta certa dificuldade em acompanhar mudanças bruscas nas observações, o que pode estar relacionado à baixa atualização da componente de tendência.
 
 ```{r}
-checkresiduals(modelo_AAN)
+lb_AAN <- checkresiduals(modelo_AAN)
+sw_AAN <- shapiro.test(residuals(modelo_AAN))
+sw_AAN
 ```
 
-O diagnóstico dos resíduos indica um comportamento satisfatório para o modelo ETS(A,A,N). Graficamente, os resíduos oscilam em torno de zero, sem apresentar uma tendência evidente, e o histograma sugere uma distribuição aproximadamente simétrica. Embora a função de autocorrelação apresente um pico significativo na defasagem 12, o teste de Ljung-Box não rejeitou a hipótese nula de ausência de autocorrelação (valor-p = 0,1285). Dessa forma, não foram encontradas evidências estatísticas suficientes de autocorrelação residual, indicando que o modelo conseguiu capturar boa parte da dependência temporal presente na série.
+O diagnóstico dos resíduos indica um comportamento satisfatório para o modelo ETS(A,A,N). Graficamente, os resíduos oscilam em torno de zero, sem apresentar uma tendência evidente, e o histograma sugere uma distribuição aproximadamente simétrica. Embora a função de autocorrelação apresente um pico significativo na defasagem 12, o teste de Ljung-Box não rejeitou a hipótese nula de ausência de autocorrelação dado o valor-p = 0,1285. Além disso, o valor-p do teste de Shapiro-Wilk, por ser maior que 0,05, leva à não rejeição da hipótese de normalidade. Dessa forma, como não foram encontradas evidências estatísticas suficientes de autocorrelação residual e há indícios de normalidade, o modelo conseguiu capturar boa parte da dependência temporal presente na série.
 
 ### 4.3 Método de Holt-Winters — ETS(A,A,A)
 
@@ -359,10 +468,12 @@ autoplot(ts_serie, series = "Observado") +
 A análise gráfica demonstra que o modelo ETS(A,A,A) apresentou um bom ajuste aos dados observados, acompanhando satisfatoriamente as oscilações da série ao longo do período analisado. Em comparação com os modelos anteriores, observa-se maior proximidade entre os valores observados e ajustados, especialmente nas variações mais acentuadas. Esse resultado é consistente com a redução das medidas de erro obtidas pelo modelo.
 
 ```{r}
-checkresiduals(modelo_AAA)
+lb_AAA <- checkresiduals(modelo_AAA)
+sw_AAA <- shapiro.test(residuals(modelo_AAA))
+sw_AAA
 ```
 
-O diagnóstico dos resíduos também apresentou resultados satisfatórios. Os resíduos oscilaram em torno de zero e não foram identificadas evidências estatísticas suficientes de autocorrelação pelo teste de Ljung-Box. Dessa forma, considerando conjuntamente o ajuste gráfico, as medidas de erro e o diagnóstico dos resíduos, o modelo ETS(A,A,A) apresentou resultados promissores para representar o comportamento da série.
+O diagnóstico dos resíduos também apresentou resultados satisfatórios. Os resíduos oscilaram em torno de zero e não foram identificadas evidências estatísticas suficientes de autocorrelação pelo teste de Ljung-Box, haja vista o valor-p de 0,2975. Além disso, o valor-p do teste de Shapiro-Wilk, por ser maior que 0,05, leva à não rejeição da hipótese de normalidade ao nível de 5% de significância. Dessa forma, considerando conjuntamente o ajuste gráfico, as medidas de erro e o diagnóstico dos resíduos, o modelo ETS(A,A,A) apresentou resultados promissores para representar o comportamento da série.
 
 ```{r}
 modelo_ANN$aicc
@@ -370,4 +481,468 @@ modelo_AAN$aicc
 modelo_AAA$aicc
 ```
 
-A comparação dos três modelos de suavização exponencial foi realizada por meio das medidas de erro e do critério AICc. O modelo ETS(A,A,A) apresentou os menores valores de RMSE (9,61), MAE (7,04) e MAPE (9,49%), além do menor AICc (914,43). Adicionalmente, apresentou bom ajuste gráfico e diagnóstico satisfatório dos resíduos, sem evidências estatísticas suficientes de autocorrelação pelo teste de Ljung-Box. Dessa forma, entre os modelos avaliados, o método de Holt-Winters (ETS(A,A,A)) foi selecionado como o mais adequado para representar a série temporal.
+Comparando os três modelos, nota-se que o modelo ETS(A,A,A) apresentou os menores valores de RMSE (9,61), MAE (7,04) e MAPE (9,49%), além do menor AICc (914,43), indicando o melhor ajuste dentro da amostra. Entretanto, a seleção do modelo mais adequado para previsão depende da avaliação do desempenho fora da amostra, que será realizada a seguir na base de teste.
+
+### 4.4 Análise de previsões com modelos de suavização
+
+Para avaliar a capacidade preditiva dos métodos de suavização exponencial fora da amostra, os modelos ETS(A,N,N), ETS(A,A,N) e ETS(A,A,A) foram reajustados exclusivamente na base de treinamento (janeiro de 2017 a junho de 2023) e utilizados para gerar previsões para os 18 meses da base de teste (julho de 2023 a dezembro de 2024).
+
+```{r}
+modelo_ANN_treino <- ets(
+  serie_treino,
+  model = "ANN",
+  damped = FALSE
+)
+
+modelo_AAN_treino <- ets(
+  serie_treino,
+  model = "AAN",
+  damped = FALSE
+)
+
+modelo_AAA_treino <- ets(
+  serie_treino,
+  model = "AAA",
+  damped = FALSE
+)
+
+modelo_ANN_treino$par
+modelo_AAN_treino$par
+modelo_AAA_treino$par
+```
+
+Os parâmetros estimados na base de treinamento mostram um padrão consistente entre os três modelos. Em todos eles, o parâmetro de suavização do nível ($\alpha \approx 0{,}66\text{ a }0{,}67$) indica que o modelo atribui peso relevante às observações mais recentes para atualizar o patamar da série. Por outro lado, nos métodos de Holt e Holt-Winters, os parâmetros de suavização da tendência ($\beta \approx 0{,}0001$) e da sazonalidade ($\gamma \approx 0{,}0001$) ficaram próximos de zero, o que indica que tanto a taxa de crescimento quanto o padrão sazonal permanecem praticamente fixos ao longo do período.
+
+```{r}
+prev_ANN <- forecast(modelo_ANN_treino, h = n_teste)
+prev_AAN <- forecast(modelo_AAN_treino, h = n_teste)
+prev_AAA <- forecast(modelo_AAA_treino, h = n_teste)
+```
+
+```{r}
+g <- autoplot(serie_treino, series = "Treino") +
+  autolayer(serie_teste, series = "Teste") +
+  autolayer(prev_ANN$mean, series = "Suavizacao simples") +
+  autolayer(prev_AAN$mean, series = "Holt") +
+  autolayer(prev_AAA$mean, series = "Holt-Winters") +
+  labs(
+    x = "Tempo",
+    y = "Taxa de consulta geral",
+    colour = ""
+  ) +
+  theme_minimal()
+g
+```
+
+A análise gráfica das previsões revela uma diferença clara entre os três métodos. A suavização exponencial simples (ETS(A,N,N)) projeta uma linha constante próxima ao nível observado ao final do período de treinamento, permanecendo próxima à média dos valores registrados na base de teste. Já os métodos de Holt (ETS(A,A,N)) e Holt-Winters (ETS(A,A,A)), por incorporarem uma tendência aditiva sem amortecimento, projetam um crescimento contínuo quase linear baseado no aumento observado a partir de 2022. Como a taxa geral de consultas se estabiliza e apresenta leve recuo entre 2023 e 2024, ambos os modelos tendem a superestimar os valores reais ao longo do horizonte de previsão, ainda que o Holt-Winters consiga reproduzir parte das oscilações sazonais.
+
+```{r}
+accuracy(prev_ANN, serie_teste)
+accuracy(prev_AAN, serie_teste)
+accuracy(prev_AAA, serie_teste)
+```
+
+As métricas de desempenho confirmam uma relação inversa entre a qualidade de ajuste na amostra de treino e a capacidade preditiva na amostra de teste. Enquanto o método de Holt-Winters apresentou os menores erros no treino ($\text{RMSE} = 9{,}68$; $\text{MAE} = 7{,}02$; $\text{MAPE} = 9{,}96\%$), seu desempenho fora da amostra foi o menos favorável do grupo ($\text{RMSE} = 16{,}19$; $\text{MAE} = 13{,}47$; $\text{MAPE} = 13{,}07\%$), com erro médio negativo ($\text{ME} = -11{,}41$) indicando superestimação. Um comportamento semelhante ocorreu com o método de Holt ($\text{RMSE} = 14{,}50$; $\text{MAE} = 11{,}95$; $\text{MAPE} = 11{,}51\%$ no teste).
+
+Por outro lado, o modelo de suavização exponencial simples (ETS(A,N,N)) alcançou o melhor desempenho preditivo na base de teste ($\text{RMSE} = 10{,}50$; $\text{MAE} = 7{,}69$; $\text{MAPE} = 7{,}06\%$). Esse resultado sugere que, com a estabilização do patamar da série nos últimos meses analisados, a ausência de uma tendência crescente evitou o distanciamento das previsões em relação aos valores observados.
+
+# 5. Comparação dos modelos
+
+Com base nas análises obtidas, fizemos uma comparção dos resultados dos modelos de regressão e de suavização exponencial antes de entrar nos modelos ARIMA/SARIMA.
+
+## 5.1 Métricas no teste e no treino
+
+```{r}
+acc_tendencia <- accuracy(prev_tendencia, serie_teste)[2, ]
+acc_sazonal <- accuracy(prev_sazonal, serie_teste)[2, ]
+acc_quadratico <- accuracy(prev_quadratico, serie_teste)[2, ]
+```
+
+```{r}
+acc_ANN <- accuracy(prev_ANN, serie_teste)[2, ]
+acc_AAN <- accuracy(prev_AAN, serie_teste)[2, ]
+acc_AAA <- accuracy(prev_AAA, serie_teste)[2, ]
+
+comparacao <- data.frame(
+  Grupo = c(rep("Regressao", 3), rep("Suavizacao", 3)),
+  Modelo = c(
+    "Regressao com tendencia",
+    "Regressao com tendencia + sazonalidade",
+    "Regressao com tendencia quadratica + sazonalidade",
+    "Suavizacao simples",
+    "Holt",
+    "Holt-Winters"
+  ),
+  RMSE = c(
+    acc_tendencia["RMSE"],
+    acc_sazonal["RMSE"],
+    acc_quadratico["RMSE"],
+    acc_ANN["RMSE"],
+    acc_AAN["RMSE"],
+    acc_AAA["RMSE"]
+  ),
+  MAE = c(
+    acc_tendencia["MAE"],
+    acc_sazonal["MAE"],
+    acc_quadratico["MAE"],
+    acc_ANN["MAE"],
+    acc_AAN["MAE"],
+    acc_AAA["MAE"]
+  ),
+  MAPE = c(
+    acc_tendencia["MAPE"],
+    acc_sazonal["MAPE"],
+    acc_quadratico["MAPE"],
+    acc_ANN["MAPE"],
+    acc_AAN["MAPE"],
+    acc_AAA["MAPE"]
+  )
+)
+
+comparacao
+```
+
+```{r}
+acc_treino <- rbind(
+  accuracy(prev_tendencia, serie_teste)[1, c("RMSE", "MAE", "MAPE")],
+  accuracy(prev_sazonal, serie_teste)[1, c("RMSE", "MAE", "MAPE")],
+  accuracy(prev_quadratico, serie_teste)[1, c("RMSE", "MAE", "MAPE")],
+  accuracy(prev_ANN, serie_teste)[1, c("RMSE", "MAE", "MAPE")],
+  accuracy(prev_AAN, serie_teste)[1, c("RMSE", "MAE", "MAPE")],
+  accuracy(prev_AAA, serie_teste)[1, c("RMSE", "MAE", "MAPE")]
+)
+comparacao_treino <- data.frame(
+  Grupo = comparacao$Grupo,
+  Modelo = comparacao$Modelo,
+  acc_treino,
+  row.names = NULL
+)
+comparacao_treino
+
+```
+
+A comparação das métricas mostra uma diferença clara entre o desempenho dentro e fora da amostra. No conjunto de treinamento, os modelos de suavização exponencial apresentaram erros consideravelmente inferiores aos modelos de regressão, com destaque para o método de Holt-Winters ($\text{RMSE} = 9{,}68$; $\text{MAPE} = 9{,}96\%$), refletindo sua maior capacidade de adaptação às mudanças de nível da série.
+
+Entretanto, na base de teste, observa-se uma inversão de desempenho dentro de ambos os grupos. Os modelos mais complexos (regressão com tendência quadrática e sazonalidade ($\text{RMSE} = 53{,}36$) e Holt-Winters ($\text{RMSE} = 16{,}19$)) sofreram forte degradação fora da amostra por projetarem um ritmo de crescimento que não se sustentou no período de 2023 a 2024. Em contraste, modelos mais simples, como a suavização exponencial simples ($\text{RMSE} = 10{,}50$; $\text{MAPE} = 7{,}06\%$) e a regressão com tendência linear e sazonalidade ($\text{RMSE} = 11{,}06$; $\text{MAPE} = 8{,}28\%$), entregaram as previsões mais precisas.
+
+## 5.2 Resumo do diagnóstico dos resíduos (modelos ajustados na série inteira)
+
+```{r}
+diagnostico <- data.frame(
+  Grupo = comparacao$Grupo,
+  Modelo = comparacao$Modelo,
+  p_LjungBox = c(
+    lb_tendencia$p.value, lb_sazonal$p.value, lb_quadratico$p.value,
+    lb_ANN$p.value, lb_AAN$p.value, lb_AAA$p.value
+  ),
+  p_ShapiroWilk = c(
+    sw_tendencia$p.value, sw_sazonal$p.value, sw_quadratico$p.value,
+    sw_ANN$p.value, sw_AAN$p.value, sw_AAA$p.value
+  )
+)
+diagnostico
+```
+
+O resumo destaca a superioridade estrutural dos modelos de suavização exponencial em relação aos modelos de regressão. Todas as especificações de regressão apresentaram forte autocorrelação residual no teste de Ljung-Box ($p < 0{,}001$), indicando que os resíduos não se comportam como ruído branco, apesar de não terem apresentado evidências contra a normalidade no teste de Shapiro-Wilk ($p > 0{,}05$).
+
+Por outro lado, os três modelos de suavização exponencial não rejeitaram a hipótese nula de ausência de autocorrelação no teste de Ljung-Box ($p > 0{,}05$), demonstrando maior capacidade para capturar a dependência temporal da série. Quanto à normalidade dos resíduos, apenas a suavização exponencial simples e o método de Holt atenderam simultaneamente a ambos os critérios ($p > 0{,}05$ no Shapiro-Wilk), enquanto o método de Holt-Winters apresentou evidência contra a normalidade ($p < 0{,}05$).
+
+## 5.3 Melhor modelo de cada grupo
+
+```{r}
+melhores <- comparacao %>%
+  group_by(Grupo) %>%
+  slice_min(RMSE, n = 1) %>%
+  ungroup()
+melhores
+```
+
+Adotando o menor RMSE na base de teste como critério de seleção, o melhor representante do grupo de regressão foi o modelo com tendência linear e sazonalidade ($\text{RMSE} = 11{,}06$; $\text{MAE} = 9{,}06$; $\text{MAPE} = 8{,}28\%$), enquanto no grupo de suavização exponencial destacou-se a suavização exponencial simples (ETS(A,N,N)) ($\text{RMSE} = 10{,}50$; $\text{MAE} = 7{,}69$; $\text{MAPE} = 7{,}06\%$).
+
+Comparando os dois finalistas, o modelo ETS(A,N,N) mostra-se superior não só por apresentar menores erros em todas as métricas avaliadas no teste, mas também por atender às confições de ruído branco e normalidade dos resíduos, o que não ocorre com o modelo de regressão.
+
+## 5.4 Parâmetros dos modelos ajustados na base de treino
+
+```{r}
+parametros_treino <- rbind(
+  data.frame(
+    Modelo = "Regressao com tendencia",
+    Parametro = names(coef(modelo_tendencia_treino)),
+    Valor = unname(coef(modelo_tendencia_treino))
+  ),
+  data.frame(
+    Modelo = "Regressao com tendencia + sazonalidade",
+    Parametro = names(coef(modelo_reg_sazonal_treino)),
+    Valor = unname(coef(modelo_reg_sazonal_treino))
+  ),
+  data.frame(
+    Modelo = "Regressao com tendencia quadratica + sazonalidade",
+    Parametro = names(coef(modelo_reg_quadratico_treino)),
+    Valor = unname(coef(modelo_reg_quadratico_treino))
+  ),
+  data.frame(
+    Modelo = "Suavizacao simples",
+    Parametro = names(modelo_ANN_treino$par),
+    Valor = unname(modelo_ANN_treino$par)
+  ),
+  data.frame(
+    Modelo = "Holt",
+    Parametro = names(modelo_AAN_treino$par),
+    Valor = unname(modelo_AAN_treino$par)
+  ),
+  data.frame(
+    Modelo = "Holt-Winters",
+    Parametro = names(modelo_AAA_treino$par),
+    Valor = unname(modelo_AAA_treino$par)
+  )
+)
+parametros_treino
+```
+
+Pela tabela, avaliando os modelos de regressão, destaca-se o termo quadrático positivo na terceira especificação, responsável pela curvatura que levou à superestimação na base de teste. Nos modelos de suavização exponencial, o parâmetro de nível elevado ($\alpha \approx 0{,}66\text{ a }0{,}67$) garante rápida adaptação a mudanças recentes, ao passo que os parâmetros de tendência ($\beta$) e sazonalidade ($\gamma$) próximos de zero mantêm a inclinação inicial positiva ($b > 0$) praticamente fixa nos métodos de Holt e Holt-Winters, explicando o descolamento de suas projeções em relação aos dados observados.
+
+# 6. Identificação de modelos ARIMA e SARIMA
+
+```{r, warning = FALSE}
+tseries::adf.test(serie_treino)
+tseries::kpss.test(serie_treino)
+
+ts_treino_diff1 <- diff(serie_treino, differences = 1)
+
+autoplot(ts_treino_diff1) +
+  labs(
+    x = "Tempo",
+    y = "Primeira diferença"
+  ) +
+  theme_minimal()
+
+tseries::adf.test(ts_treino_diff1)
+tseries::kpss.test(ts_treino_diff1)
+
+Acf(ts_treino_diff1, main = "ACF - Primeira diferença (treino)")
+Pacf(ts_treino_diff1, main = "PACF - Primeira diferença (treino)")
+```
+
+Na base de treinamento em nível, os testes ADF e KPSS confirmaram a não estacionariedade da série, dado que o teste ADF não rejeitou a hipótese nula de raiz unitária ($p > 0{,}05$), enquanto o teste KPSS rejeitou a hipótese nula de estacionariedade ($p = 0{,}01$). Após a aplicação de uma diferença simples ($d = 1$), a série diferenciada passou a oscilar em torno de zero, e ambos os testes convergiram para a indicação de estacionariedade (ADF com $p < 0{,}05$ e KPSS com $p > 0{,}05$).
+
+Analisando a PACF e a ACF, observa-se um pico negativo significativo na primeira defasagem tanto na ACF quanto na PACF ($\approx -0{,}29$), sugerindo estruturas autorregressivas ou de médias móveis de baixa ordem, como ARIMA(1,1,0) e ARIMA(0,1,1). Adicionalmente, a ACF apresenta um pico positivo significativo na defasagem 12 ($\approx 0{,}31$), evidenciando a presença de dependência sazonal anual e justificando a avaliação de modelos SARIMA.
+
+```{r}
+modelo_auto_treino <- auto.arima(
+  serie_treino,
+  max.p = 3,
+  max.q = 3,
+  seasonal = FALSE,
+  allowdrift = FALSE
+)
+summary(modelo_auto_treino)
+
+modelo_autosaz_treino <- auto.arima(
+  serie_treino,
+  max.p = 3,
+  max.q = 3,
+  seasonal = TRUE,
+  allowdrift = FALSE
+)
+summary(modelo_autosaz_treino)
+
+```
+
+Como referência automática, a função `auto.arima()` foi aplicada à base de treinamento sob duas configurações, uma sem sazonalidade (`seasonal = FALSE`) e outra com sazonalidade (`seasonal = TRUE`), ambas sem termo de deriva (`allowdrift = FALSE`). Na versão não sazonal, o critério de informação selecionou o modelo **ARIMA(0,1,1)**, consistente com o corte observado na primeira defasagem da ACF. Na versão sazonal, o algoritmo selecionou o modelo **SARIMA(0,1,1)x(1,0,0)\[12\]**, incorporando o componente sazonal de período 12 para capturar a dependência identificada na defasagem anual. Esses modelos automáticos serão comparados na seção seguinte.
+
+# 7. Modelos ARIMA / SARIMA candidatos, diagnóstico e previsões
+
+## 7.1 Modelos manuais na base de treino
+
+```{r}
+modelo_arima110_treino <- Arima(serie_treino, order = c(1, 1, 0))
+modelo_sarima011_011_treino <- Arima(
+  serie_treino,
+  order = c(0, 1, 1),
+  seasonal = list(order = c(0, 1, 1), period = 12)
+)
+
+summary(modelo_arima110_treino)
+summary(modelo_sarima011_011_treino)
+
+```
+
+## 7.2 Diagnóstico dos resíduos (modelos ajustados na série inteira)
+
+```{r}
+modelo_auto_full <- Arima(
+  ts_serie,
+  order = arimaorder(modelo_auto_treino)[c(1, 2, 3)],
+  include.drift = FALSE
+)
+modelo_autosaz_full <- Arima(
+  ts_serie,
+  order = arimaorder(modelo_autosaz_treino)[c(1, 2, 3)],
+  seasonal = list(
+    order = arimaorder(modelo_autosaz_treino)[c(4, 5, 6)],
+    period = 12
+  ),
+  include.drift = FALSE
+)
+modelo_arima110_full <- Arima(ts_serie, order = c(1, 1, 0))
+modelo_sarima011_011_full <- Arima(
+  ts_serie,
+  order = c(0, 1, 1),
+  seasonal = list(order = c(0, 1, 1), period = 12)
+)
+
+lb_auto <- checkresiduals(modelo_auto_full)
+sw_auto <- shapiro.test(residuals(modelo_auto_full))
+pacf(modelo_auto_full$residuals, main = "PACF resíduos - Auto ARIMA")
+
+lb_autosaz <- checkresiduals(modelo_autosaz_full)
+sw_autosaz <- shapiro.test(residuals(modelo_autosaz_full))
+pacf(modelo_autosaz_full$residuals, main = "PACF resíduos - Auto SARIMA")
+
+lb_arima110 <- checkresiduals(modelo_arima110_full)
+sw_arima110 <- shapiro.test(residuals(modelo_arima110_full))
+pacf(modelo_arima110_full$residuals, main = "PACF resíduos - ARIMA(1,1,0)")
+
+lb_sarima011 <- checkresiduals(modelo_sarima011_011_full)
+sw_sarima011 <- shapiro.test(residuals(modelo_sarima011_011_full))
+
+pacf(modelo_sarima011_011_full$residuals, main = "PACF resíduos - SARIMA(0,1,1)(0,1,1)[12]")
+```
+
+## 7.3 Previsões na base de teste
+
+```{r}
+prev_auto <- forecast(modelo_auto_treino, h = n_teste)
+prev_autosaz <- forecast(modelo_autosaz_treino, h = n_teste)
+prev_arima110 <- forecast(modelo_arima110_treino, h = n_teste)
+prev_sarima011 <- forecast(modelo_sarima011_011_treino, h = n_teste)
+
+autoplot(serie_treino, series = "Treino") +
+  autolayer(serie_teste, series = "Teste") +
+  autolayer(prev_auto$mean, series = "Auto ARIMA") +
+  autolayer(prev_autosaz$mean, series = "Auto SARIMA") +
+  autolayer(prev_arima110$mean, series = "ARIMA(1,1,0)") +
+  autolayer(prev_sarima011$mean, series = "SARIMA(0,1,1)(0,1,1)[12]") +
+  labs(
+    x = "Tempo",
+    y = "Taxa de consulta geral",
+    colour = ""
+  ) +
+  theme_minimal()
+
+accuracy(prev_auto, serie_teste)
+accuracy(prev_autosaz, serie_teste)
+accuracy(prev_arima110, serie_teste)
+accuracy(prev_sarima011, serie_teste)
+```
+
+# 8. Comparação consolidada de todos os grupos
+
+## 8.1 Métricas no teste (previsão)
+
+```{r}
+acc_auto <- accuracy(prev_auto, serie_teste)[2, ]
+acc_autosaz <- accuracy(prev_autosaz, serie_teste)[2, ]
+acc_arima110 <- accuracy(prev_arima110, serie_teste)[2, ]
+acc_sarima011 <- accuracy(prev_sarima011, serie_teste)[2, ]
+
+comparacao <- rbind(
+  comparacao,
+  data.frame(
+    Grupo = rep("ARIMA", 4),
+    Modelo = c(
+      paste0("Auto ARIMA ", as.character(modelo_auto_treino)),
+      paste0("Auto SARIMA ", as.character(modelo_autosaz_treino)),
+      "ARIMA(1,1,0)",
+      "SARIMA(0,1,1)(0,1,1)[12]"
+    ),
+    RMSE = c(acc_auto["RMSE"], acc_autosaz["RMSE"], acc_arima110["RMSE"], acc_sarima011["RMSE"]),
+    MAE  = c(acc_auto["MAE"],  acc_autosaz["MAE"],  acc_arima110["MAE"],  acc_sarima011["MAE"]),
+    MAPE = c(acc_auto["MAPE"], acc_autosaz["MAPE"], acc_arima110["MAPE"], acc_sarima011["MAPE"]),
+    row.names = NULL
+  )
+)
+
+comparacao
+
+```
+
+## 8.2 Métricas no treino (ajuste)
+
+```{r}
+acc_treino <- rbind(
+  acc_treino,
+  accuracy(prev_auto, serie_teste)[1, c("RMSE", "MAE", "MAPE")],
+  accuracy(prev_autosaz, serie_teste)[1, c("RMSE", "MAE", "MAPE")],
+  accuracy(prev_arima110, serie_teste)[1, c("RMSE", "MAE", "MAPE")],
+  accuracy(prev_sarima011, serie_teste)[1, c("RMSE", "MAE", "MAPE")]
+)
+comparacao_treino <- data.frame(
+  Grupo = comparacao$Grupo,
+  Modelo = comparacao$Modelo,
+  acc_treino,
+  row.names = NULL
+)
+comparacao_treino
+```
+
+## 8.3 Diagnóstico dos resíduos
+
+```{r}
+diagnostico <- rbind(
+  diagnostico,
+  data.frame(
+    Grupo = rep("ARIMA", 4),
+    Modelo = tail(comparacao$Modelo, 4),
+    p_LjungBox = c(
+      lb_auto$p.value, lb_autosaz$p.value,
+      lb_arima110$p.value, lb_sarima011$p.value
+    ),
+    p_ShapiroWilk = c(
+      sw_auto$p.value, sw_autosaz$p.value,
+      sw_arima110$p.value, sw_sarima011$p.value
+    ),
+    row.names = NULL
+  )
+)
+diagnostico
+```
+
+## 8.4 Melhor modelo de cada grupo (menor RMSE no teste)
+
+```{r}
+melhores <- comparacao %>%
+  group_by(Grupo) %>%
+  slice_min(RMSE, n = 1) %>%
+  ungroup()
+melhores
+```
+
+## 8.5 Parâmetros dos modelos ARIMA/SARIMA na base de treino
+
+```{r}
+parametros_treino <- rbind(
+  parametros_treino,
+  data.frame(
+    Modelo = paste0("Auto ARIMA ", as.character(modelo_auto_treino)),
+    Parametro = names(coef(modelo_auto_treino)),
+    Valor = unname(coef(modelo_auto_treino))
+  ),
+  data.frame(
+    Modelo = paste0("Auto SARIMA ", as.character(modelo_autosaz_treino)),
+    Parametro = names(coef(modelo_autosaz_treino)),
+    Valor = unname(coef(modelo_autosaz_treino))
+  ),
+  data.frame(
+    Modelo = "ARIMA(1,1,0)",
+    Parametro = names(coef(modelo_arima110_treino)),
+    Valor = unname(coef(modelo_arima110_treino))
+  ),
+  data.frame(
+    Modelo = "SARIMA(0,1,1)(0,1,1)[12]",
+    Parametro = names(coef(modelo_sarima011_011_treino)),
+    Valor = unname(coef(modelo_sarima011_011_treino))
+  )
+)
+parametros_treino
+```
