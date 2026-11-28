@@ -1,7 +1,7 @@
 ---
 title: "Análise e Previsão de Séries Temporais da Taxa Geral de Consultas de Pessoas com Diabetes Mellitus no SUS"
 author: "Cecília Figueiredo, Isadora Drummond, Júlia Toledo e Victor Altafim"
-format: pdf
+format: typst
 editor: visual
 ---
 
@@ -23,7 +23,7 @@ Diante disso, o objetivo deste trabalho é aplicar e comparar diferentes método
 
 ### 2.1. Importação e preparação dos dados
 
-```{r, results = FALSE}
+```{r, include = FALSE}
 if(!require(dplyr)) install.packages("dplyr")
 if(!require(tidyr)) install.packages("tidyr")
 if(!require(readxl)) install.packages("readxl")
@@ -473,7 +473,7 @@ sw_AAA <- shapiro.test(residuals(modelo_AAA))
 sw_AAA
 ```
 
-O diagnóstico dos resíduos também apresentou resultados satisfatórios. Os resíduos oscilaram em torno de zero e não foram identificadas evidências estatísticas suficientes de autocorrelação pelo teste de Ljung-Box, haja vista o valor-p de 0,2975. Além disso, o valor-p do teste de Shapiro-Wilk, por ser maior que 0,05, leva à não rejeição da hipótese de normalidade ao nível de 5% de significância. Dessa forma, considerando conjuntamente o ajuste gráfico, as medidas de erro e o diagnóstico dos resíduos, o modelo ETS(A,A,A) apresentou resultados promissores para representar o comportamento da série.
+O diagnóstico dos resíduos apresentou resultados parcialmente satisfatórios. Os resíduos oscilaram em torno de zero e não foram identificadas evidências estatísticas suficientes de autocorrelação pelo teste de Ljung-Box, haja vista o valor-p de 0,2975. No entanto, o valor-p do teste de Shapiro-Wilk, por ser menor que 0,05, leva à rejeição da hipótese de normalidade ao nível de 5% de significância. Mesmo com a rejeição de normalidade, considerando conjuntamente o ajuste gráfico, as medidas de erro e o diagnóstico dos resíduos, o modelo ETS(A,A,A) apresentou resultados promissores para representar o comportamento da série.
 
 ```{r}
 modelo_ANN$aicc
@@ -548,7 +548,7 @@ Por outro lado, o modelo de suavização exponencial simples (ETS(A,N,N)) alcan�
 
 # 5. Comparação dos modelos
 
-Com base nas análises obtidas, fizemos uma comparção dos resultados dos modelos de regressão e de suavização exponencial antes de entrar nos modelos ARIMA/SARIMA.
+Com base nas análises obtidas, fizemos uma comparação dos resultados dos modelos de regressão e de suavização exponencial antes de entrar nos modelos ARIMA/SARIMA.
 
 ## 5.1 Métricas no teste e no treino
 
@@ -659,7 +659,7 @@ melhores
 
 Adotando o menor RMSE na base de teste como critério de seleção, o melhor representante do grupo de regressão foi o modelo com tendência linear e sazonalidade ($\text{RMSE} = 11{,}06$; $\text{MAE} = 9{,}06$; $\text{MAPE} = 8{,}28\%$), enquanto no grupo de suavização exponencial destacou-se a suavização exponencial simples (ETS(A,N,N)) ($\text{RMSE} = 10{,}50$; $\text{MAE} = 7{,}69$; $\text{MAPE} = 7{,}06\%$).
 
-Comparando os dois finalistas, o modelo ETS(A,N,N) mostra-se superior não só por apresentar menores erros em todas as métricas avaliadas no teste, mas também por atender às confições de ruído branco e normalidade dos resíduos, o que não ocorre com o modelo de regressão.
+Comparando os dois finalistas, o modelo ETS(A,N,N) mostra-se superior não só por apresentar menores erros em todas as métricas avaliadas no teste, mas também por atender às condições de ruído branco e normalidade dos resíduos, o que não ocorre com o modelo de regressão.
 
 ## 5.4 Parâmetros dos modelos ajustados na base de treino
 
@@ -752,6 +752,8 @@ Como referência automática, a função `auto.arima()` foi aplicada à base de 
 
 # 7. Modelos ARIMA / SARIMA candidatos, diagnóstico e previsões
 
+Com base nos padrões observados na ACF e na PACF da primeira diferença (seção 6), foram especificados dois modelos manuais na base de treinamento: o **ARIMA(1,1,0)**, motivado pelo pico na primeira defasagem da PACF, e o **SARIMA(0,1,1)(0,1,1)\[12\]**, buscando capturar simultaneamente a dependência de curto prazo (defasagem 1) e a componente sazonal anual (defasagem 12).
+
 ## 7.1 Modelos manuais na base de treino
 
 ```{r}
@@ -766,6 +768,8 @@ summary(modelo_arima110_treino)
 summary(modelo_sarima011_011_treino)
 
 ```
+
+No modelo **ARIMA(1,1,0)**, o coeficiente autorregressivo estimado foi negativo ($\hat{\phi}_1 \approx -0{,}29$), coerente com a autocorrelação negativa na primeira defasagem da série diferenciada. No **SARIMA(0,1,1)(0,1,1)\[12\]**, tanto o componente de médias móveis regular ($\hat{\theta}_1 \approx -0{,}26$) quanto o sazonal ($\hat{\Theta}_1 \approx -0{,}54$) apresentaram coeficientes negativos e relevantes, refletindo a tentativa de acomodar as oscilações mensais e anuais da série.
 
 ## 7.2 Diagnóstico dos resíduos (modelos ajustados na série inteira)
 
@@ -794,20 +798,27 @@ modelo_sarima011_011_full <- Arima(
 lb_auto <- checkresiduals(modelo_auto_full)
 sw_auto <- shapiro.test(residuals(modelo_auto_full))
 pacf(modelo_auto_full$residuals, main = "PACF resíduos - Auto ARIMA")
+sw_auto
 
 lb_autosaz <- checkresiduals(modelo_autosaz_full)
 sw_autosaz <- shapiro.test(residuals(modelo_autosaz_full))
 pacf(modelo_autosaz_full$residuals, main = "PACF resíduos - Auto SARIMA")
+sw_autosaz
 
 lb_arima110 <- checkresiduals(modelo_arima110_full)
 sw_arima110 <- shapiro.test(residuals(modelo_arima110_full))
 pacf(modelo_arima110_full$residuals, main = "PACF resíduos - ARIMA(1,1,0)")
+sw_arima110
 
 lb_sarima011 <- checkresiduals(modelo_sarima011_011_full)
 sw_sarima011 <- shapiro.test(residuals(modelo_sarima011_011_full))
-
 pacf(modelo_sarima011_011_full$residuals, main = "PACF resíduos - SARIMA(0,1,1)(0,1,1)[12]")
+sw_sarima011
 ```
+
+Os resultados do teste de Ljung-Box indicam um comportamento satisfatório quanto à dependência temporal para todos os modelos avaliados ($p > 0{,}05$), não havendo evidências estatísticas suficientes para rejeitar a hipótese nula de ausência de autocorrelação residual. A inspeção da ACF e da PACF dos resíduos reforça que as especificações conseguiram capturar adequadamente a estrutura de dependência da série, especialmente nos modelos sazonais, nos quais o pico residual na defasagem 12 é eliminado.
+
+Em relação à normalidade dos resíduos, o teste de Shapiro-Wilk apresentou resultados distintos entre as especificações. Enquanto os modelos não sazonais apresentaram comportamento mais próximo da normalidade (com destaque para o ARIMA(1,1,0)), os modelos sazonais rejeitaram a hipótese nula de normalidade ao nível de 5% ($p < 0{,}05$).
 
 ## 7.3 Previsões na base de teste
 
@@ -835,6 +846,12 @@ accuracy(prev_autosaz, serie_teste)
 accuracy(prev_arima110, serie_teste)
 accuracy(prev_sarima011, serie_teste)
 ```
+
+A avaliação na base de teste revela contrastes importantes entre os modelos candidatos. Os modelos não sazonais (Auto ARIMA (`ARIMA(0,1,1)`) e ARIMA(1,1,0)) projetam patamares praticamente constantes próximos ao nível final da base de treinamento (em torno de $106$), resultando em desempenhos quase idênticos e bastante sólidos fora da amostra ($\text{RMSE} \approx 10{,}50$ e $10{,}49$; $\text{MAPE} \approx 7{,}06\%$ e $7{,}02\%$, respectivamente).
+
+Em destaque, o modelo Auto SARIMA (`SARIMA(0,1,1)(1,0,0)[12]`) apresentou o melhor desempenho preditivo na base de teste ($\text{RMSE} \approx 7{,}93$; $\text{MAE} \approx 6{,}18$; $\text{MAPE} \approx 5{,}89\%$). Ao incorporar a sazonalidade por meio de um termo autorregressivo sazonal ($P = 1$) sem recorrer à diferenciação sazonal ($D = 0$), o modelo conseguiu reproduzir as oscilações mensais da série sem extrapolar indevidamente o crescimento recente, mantendo as previsões bastante próximas aos valores observados.
+
+Por outro lado, o modelo manual SARIMA(0,1,1)x(0,1,1)\[12\] apresentou o pior desempenho do grupo na base de teste ($\text{RMSE} \approx 20{,}47$; $\text{MAE} \approx 16{,}38$; $\text{MAPE} \approx 16{,}01\%$), com erro médio fortemente negativo ($\text{ME} \approx -15{,}19$). A combinação da diferenciação regular ($d = 1$) e sazonal ($D = 1$) fez com que o modelo projetasse para o intervalo de 2023 a 2024 o ritmo de crescimento observado entre 2022 e 2023, gerando superestimação.
 
 # 8. Comparação consolidada de todos os grupos
 
@@ -886,6 +903,10 @@ comparacao_treino <- data.frame(
 comparacao_treino
 ```
 
+A comparação consolidada dos dez modelos evidencia que um bom ajuste dentro da amostra de treinamento não garante bom desempenho preditivo fora da amostra. Especificações mais rígidas ou com extrapolação acentuada (como a regressão com tendência quadrática e sazonalidade ($\text{RMSE} = 53{,}36$ no teste), o SARIMA(0,1,1)(0,1,1)\[12\] ($\text{RMSE} \approx 20{,}47$) e o método de Holt-Winters ($\text{RMSE} \approx 16{,}19$) ) apresentaram erros elevados no período de teste, apesar de exibirem ajustes favoráveis no treino.
+
+Por outro lado, o modelo Auto SARIMA (`SARIMA(0,1,1)(1,0,0)[12])` alcançou o melhor desempenho preditivo global em todas as métricas avaliadas fora da amostra ($\text{RMSE} \approx 7{,}93$; $\text{MAE} \approx 6{,}18$; $\text{MAPE} \approx 5{,}89\%$), superando com folga os demais candidatos. Em segundo plano, formou-se um bloco intermediário bastante homogêneo composto pelo `ARIMA(1,1,0)` ($\text{RMSE} \approx 10{,}49$), pelo `Auto ARIMA` (`ARIMA(0,1,1)`) e pela suavização exponencial simples (`ETS(A,N,N)`), ambos com $\text{RMSE} \approx 10{,}50$, seguidos pela regressão com tendência linear e sazonalidade ($\text{RMSE} = 11{,}06$).
+
 ## 8.3 Diagnóstico dos resíduos
 
 ```{r}
@@ -908,6 +929,10 @@ diagnostico <- rbind(
 diagnostico
 ```
 
+O resumo consolidado dos diagnósticos confirma que todos os modelos de regressão violaram a condição de ruído branco (Ljung-Box com $p < 0{,}001$), mostrando-se inadequados para capturar a dependência temporal da série. Em contrapartida, todos os modelos de suavização exponencial e da família ARIMA/SARIMA não rejeitaram a hipótese nula de ausência de autocorrelação residual ($p > 0{,}05$).
+
+Quanto à normalidade (teste de Shapiro-Wilk), apenas a suavização exponencial simples, o método de Holt e o `ARIMA(1,1,0)` não rejeitaram a hipótese nula ao nível de 5%. Nos modelos sazonais mais bem ajustados, incluindo o `SARIMA(0,1,1)(1,0,0)[12]`, houve rejeição da normalidade residual ($p < 0{,}05$), o que pode ser um reflexo das quebras abruptas registradas na série.
+
 ## 8.4 Melhor modelo de cada grupo (menor RMSE no teste)
 
 ```{r}
@@ -917,6 +942,16 @@ melhores <- comparacao %>%
   ungroup()
 melhores
 ```
+
+Considerando o menor RMSE na base de teste, os melhores representantes de cada grupo foram:
+
+-   **Regressão:** Regressão com tendência linear e sazonalidade ($\text{RMSE} = 11{,}06$; $\text{MAE} = 9{,}06$; $\text{MAPE} = 8{,}28\%$);
+
+-   **Suavização exponencial:** Suavização exponencial simples `ETS(A,N,N)` ($\text{RMSE} \approx 10{,}50$; $\text{MAE} \approx 7{,}69$; $\text{MAPE} \approx 7{,}06\%$);
+
+-   **ARIMA/SARIMA:** Auto SARIMA `SARIMA(0,1,1)(1,0,0)[12]` ($\text{RMSE} \approx 7{,}93$; $\text{MAE} \approx 6{,}18$; $\text{MAPE} \approx 5{,}89\%$).
+
+Entre os três finalistas, o **Auto SARIMA (`SARIMA(0,1,1)(1,0,0)[12]`)** é selecionado como o **modelo final** do trabalho, por combinar o menor erro preditivo fora da amostra, ausência de autocorrelação nos resíduos e capacidade de reproduzir o padrão sazonal mensal da taxa geral de consultas. Embora esse modelo tenha rejeitado a hipótese de normalidade dos resíduos no teste de Shapiro-Wilk (p \< 0,05), essa violação não invalida as previsões pontuais nem o ajuste obtido, uma vez que o critério essencial de ausência de autocorrelação (ruído branco) foi atendido. O principal impacto da não normalidade recai sobre os intervalos de previsão paramétricos, o que pode ser contornado com o uso de intervalos construídos via *bootstrap*.
 
 ## 8.5 Parâmetros dos modelos ARIMA/SARIMA na base de treino
 
@@ -946,3 +981,23 @@ parametros_treino <- rbind(
 )
 parametros_treino
 ```
+
+Os parâmetros estimados para o modelo final `ARIMA(0,1,1)(1,0,0)[12]` explicam bem o comportamento da série. O coeficiente de médias móveis negativo ($\hat{\theta}_1 \approx -0{,}26$) evita que o modelo reaja exageradamente a oscilações pontuais de um mês para o outro, enquanto o coeficiente autorregressivo sazonal positivo ($\hat{\Phi}_1 \approx 0{,}38$) reproduz o padrão recorrente entre os mesmos meses de anos diferentes, sem forçar uma tendência de crescimento contínuo como ocorreu nos modelos com diferenciação sazonal ($D = 1$).
+
+# 9. Conclusão
+
+O estudo avaliou dez especificações estatísticas distribuídas em três famílias de modelos para prever a taxa geral mensal de consultas relacionadas ao diabetes mellitus no SUS. Os resultados mostraram que o modelo **SARIMA (`SARIMA(0,1,1)(1,0,0)[12])`** apresentou o melhor desempenho preditivo na base de teste ($\text{RMSE} \approx 7{,}93$; $\text{MAPE} \approx 5{,}89\%$), superando os modelos de regressão e de suavização exponencial e atendendo ao critério fundamental de ausência de autocorrelação nos resíduos.
+
+Como principais limitações, destacam-se a presença de quebras estruturais marcantes na série (especialmente a queda abrupta durante a pandemia de COVID-19 em 2020 e o salto de atendimentos a partir de 2022) que possivelmente contribuíram para a rejeição da normalidade dos resíduos no modelo final e dificultaram a extrapolação de modelos com tendência não amortecida.
+
+Por outro lado, como possíveis melhorias para trabalhos futuros, tem-se:
+
+-   A inclusão de variáveis de intervenção (*dummies*) em modelos ARIMAX para modelar explicitamente as quebras estruturais de 2020 e 2022.
+
+-   A avaliação de modelos de suavização exponencial com tendência amortecida (`damped = TRUE`), a fim de evitar a superestimação observada nos métodos de Holt e Holt-Winters.
+
+-   A aplicação de transformações de estabilização de variância, como a transformação de Box-Cox, para verificar se há melhora na aderência dos resíduos à normalidade.
+
+-   A construção de intervalos de previsão via *bootstrap* (`bootstrap = TRUE`), oferecendo maior robustez diante da não normalidade residual.
+
+**Observação:** Fizemos uso de IA como apoio na escrita do texto e na verificação das análises e códigos.
